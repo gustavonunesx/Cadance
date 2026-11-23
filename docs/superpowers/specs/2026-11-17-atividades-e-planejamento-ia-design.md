@@ -12,6 +12,13 @@
 >
 > Status: **rascunho para revisão do dono**, 2026-11-17. Nenhum código foi
 > escrito.
+>
+> **Atualização 2026-11-23 — Railway no lugar do Supabase (decisão do dono).**
+> Mudaram o acesso ao banco (Drizzle, sem `supabase/migrations/`) e a
+> autorização: sem RLS por `auth.uid()`, a posse é checada pelo app (§6 e §8),
+> no mesmo padrão do spec de Perfil de rotina. O modelo de dados e o
+> comportamento não mudaram. As escolhas técnicas novas são **propostas, ainda
+> sem aprovação explícita**.
 
 ## 1. Resumo em linguagem simples
 
@@ -73,7 +80,7 @@ Google Calendar. Pronto quando:
 | Aprendizado adaptativo | Captura desde já; IA lê padrões nos registros é Etapa 5; linguagem natural livre e replanejamento conversacional vêm depois disso | Evolução em 3 passos, cada um só depois do anterior estar validado |
 | Automático × aprovação no replanejamento | Redistribuir horário de etapas já aprovadas é automático; mudar prioridade/prazo/escopo/etapas/pausa/estrutura da estimativa sempre pede aprovação | Reduz carga mental sem permitir mudança silenciosa em algo que importa |
 | Privacidade da IA | A IA nunca recebe dado de calendário nem números de disponibilidade — só texto da atividade e um resumo do histórico de execução | Minimização de dados enviados a provedor externo (`.claude/rules/06-security.md`) |
-| `user_id` / RLS | Segue o padrão do spec de Perfil de rotina — **a confirmar quando aquele código existir**, já que hoje é só spec, não implementação | Não antecipar SaaS/billing/multiusuário agora |
+| `user_id` / autorização | Segue o padrão do spec de Perfil de rotina: autorização no app, sem RLS — toda query recebe o `userId` de `requireUser()` e filtra por ele — **a confirmar quando aquele código existir**, já que hoje é só spec, não implementação | Não antecipar SaaS/billing/multiusuário agora |
 | Sessão interrompida sem `logExecution` | Aceito no MVP: se o app fechar/cair ou o dono navegar para outra tela antes de confirmar conclusão/parcial, o tempo da sessão não é registrado em lugar nenhum (`actual_minutes` não muda); sem autosave, heartbeat ou "continuar sessão?" neste spec | YAGNI/MVP-first: o pior caso é reestimar a etapa na mão na próxima revisão — mesmo fluxo que `checkForRisks` já cobre para qualquer outra divergência grande; construir recuperação antes de validar o uso real seria especular |
 
 ## 4. Fora do escopo
@@ -93,8 +100,8 @@ execução); telas Cronograma/Projetos.
 
 | Caminho | Responsabilidade |
 | --- | --- |
-| `supabase/migrations/<timestamp>_activities.sql` | Tabelas `activities`, `activity_steps`, `execution_logs` (§6). |
-| `src/lib/activities/` (`schema.ts`, `mapping.ts`, `queries.ts`, `index.ts`) | Puro e testável: validação Zod, conversão linhas ↔ domínio, leitura/gravação recebendo o client por parâmetro — mesmo padrão de `src/lib/availability/`. |
+| `src/lib/db/schema.ts` e `drizzle/<migration>` | Tabelas `activities`, `activity_steps`, `execution_logs` (§6). O gatilho de append-only não sai do `schema.ts`: vai numa migration customizada (`drizzle-kit generate --custom`), com `--> statement-breakpoint` entre a função e o gatilho (sem isso o PGlite recusa a migration). |
+| `src/lib/activities/` (`schema.ts`, `mapping.ts`, `queries.ts`, `index.ts`) | Puro e testável: validação Zod, conversão linhas ↔ domínio, leitura/gravação recebendo o `db` e o `userId` por parâmetro — mesmo padrão de `src/lib/availability/`. |
 | `src/lib/ai/` (`proposeActivityPlan.ts`, `schema.ts`, `client.ts`, `index.ts`) | Chamada à Claude API para propor etapas + estimativa; validação Zod da resposta; nunca recebe calendário ou disponibilidade. |
 | `src/lib/execution/` (`schema.ts`, `queries.ts`, `index.ts`) | Registro de execução (motivo, nota, planejado × real). |
 | `src/lib/planning/` (`buildSchedulerInput.ts`, `checkForRisks.ts`, `index.ts`) | Orquestração: monta o `SchedulerInput` a partir de atividades aprovadas + disponibilidade; roda `generateSchedule`; gera alertas determinísticos. Não persiste nada. |
@@ -108,7 +115,7 @@ execução); telas Cronograma/Projetos.
 ```sql
 create table activities (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  user_id uuid not null references "user"(id) on delete cascade,
   title text not null,
   description text,
   category text not null check (category in ('estudo','academico','cliente','pessoal')),
@@ -146,74 +153,38 @@ create table execution_logs (
   logged_at timestamptz not null default now()
 );
 
-alter table activities enable row level security;
-alter table activity_steps enable row level security;
-alter table execution_logs enable row level security;
+-- Sem RLS: a posse é checada pelo app (§8). `activities` tem `user_id`;
+-- `activity_steps` e `execution_logs` não têm (YAGNI — evita coluna
+-- redundante), então toda query sobre elas confirma a posse por join com
+-- `activities` dentro de `queries.ts`, sempre com o `userId` de
+-- `requireUser()`.
 
-create policy "Usuário gerencia suas próprias atividades"
-  on activities for all
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
-
--- `activity_steps` não tem user_id próprio (YAGNI — evita coluna
--- redundante). Posse é indireta via `activities`; a checagem fica numa
--- função SECURITY DEFINER em vez de um EXISTS direto na policy: evita que
--- a policy de `execution_logs` (dois joins) reavalie a RLS de
--- `activity_steps`/`activities` por dentro da própria checagem, e escreve
--- a regra de posse uma única vez, reusada pelas duas tabelas.
-create function public.owns_activity(p_activity_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
+-- Append-only por convenção da aplicação (§7) e também recusado pelo banco
+-- em UPDATE e DELETE comuns: o gatilho recusa UPDATE e DELETE direto. O
+-- DELETE em cascata (apagar a atividade ou o usuário) passa: nele o gatilho
+-- roda dentro do gatilho de integridade referencial, e
+-- `pg_trigger_depth() > 1` o distingue. Verificado em PGlite e em
+-- PostgreSQL 17 na revisão de 2026-11-23 (INSERT ok; UPDATE e DELETE direto
+-- recusados; cascata aceita); o teste do plano repete os casos. Não impede
+-- TRUNCATE nem quem desliga o gatilho (acesso de dono ao banco).
+create function execution_logs_append_only()
+returns trigger
+language plpgsql
 as $$
-  select exists (
-    select 1 from public.activities
-    where id = p_activity_id
-      and user_id = (select auth.uid())
-  );
+begin
+  if tg_op = 'DELETE' and pg_trigger_depth() > 1 then
+    return old;
+  end if;
+  raise exception 'execution_logs é append-only';
+end;
 $$;
 
-revoke all on function public.owns_activity(uuid) from public;
-grant execute on function public.owns_activity(uuid) to authenticated;
+create trigger execution_logs_append_only
+  before update or delete on execution_logs
+  for each row execute function execution_logs_append_only();
 
-create policy "Usuário gerencia etapas de suas próprias atividades"
-  on activity_steps for all
-  using (public.owns_activity(activity_id))
-  with check (public.owns_activity(activity_id));
-
--- execution_logs está um nível mais abaixo (step -> activity): mesma
--- lógica, reusando owns_activity em vez de repetir o join.
-create function public.owns_step(p_step_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1 from public.activity_steps
-    where id = p_step_id
-      and public.owns_activity(activity_id)
-  );
-$$;
-
-revoke all on function public.owns_step(uuid) from public;
-grant execute on function public.owns_step(uuid) to authenticated;
-
--- Append-only por convenção da aplicação (§7): sem policy de update/delete,
--- o banco também impõe isso, não só o código.
-create policy "Usuário lê logs de suas próprias etapas"
-  on execution_logs for select
-  using (public.owns_step(step_id));
-
-create policy "Usuário grava logs de suas próprias etapas"
-  on execution_logs for insert
-  with check (public.owns_step(step_id));
-
--- FK não é indexada automaticamente pelo Postgres; sem isso, as policies
--- acima (e qualquer leitura normal, como "etapas desta atividade") viram
+-- FK não é indexada automaticamente pelo Postgres; sem isso, as leituras por
+-- posse (e qualquer leitura normal, como "etapas desta atividade") viram
 -- varredura completa.
 create index if not exists activities_user_id_idx on activities (user_id);
 create index if not exists activity_steps_activity_id_idx on activity_steps (activity_id);
@@ -239,7 +210,7 @@ entram; o scheduler em si não sabe que "atividade" existe):
 | `activities.id` | `Project.id` |
 | `activities.deadline` | `Project.deadline` |
 | `activities.priority` | `Project.priority` |
-| `activities.created_at` | `Project.createdAt` |
+| `activities.created_at` | `Project.createdAt` (o Drizzle entrega `Date`; o `mapping` converte para texto ISO) |
 | `activity_steps.id` | `Task.id` |
 | `activity_steps.activity_id` | `Task.projectId` |
 | `activity_steps.order_index` | `Task.orderIndex` |
@@ -266,15 +237,17 @@ entram; o scheduler em si não sabe que "atividade" existe):
     em vez do valor inválido; JSON malformado → 1 retry → se falhar de novo,
     todas as etapas nascem flagueadas (`estimated_minutes: null`) e o dono
     decompõe/estima na mão. O cadastro nunca falha por completo.
-- `saveApprovedSteps(activityId, steps)`: grava `approved_at = now()` nas
-  etapas que o dono aprovou (podem ter sido editadas antes). **Rejeita** (erro
+- `saveApprovedSteps(db, userId, activityId, steps)`: confirma que a atividade
+  é do `userId` na mesma transação que grava (senão erro e nada é gravado) e
+  grava `approved_at = now()` nas etapas que o dono aprovou (podem ter sido
+  editadas antes). **Rejeita** (erro
   em pt-BR, nada é gravado) qualquer etapa sem `estimated_minutes` válido —
   mesma regra que o `constraint etapa_aprovada_tem_estimativa` do banco impõe
   como segunda barreira. Quando o dono fornece/edita um valor válido para uma
   etapa flagueada, `needs_clarification` volta a `false` junto com a
   aprovação. Etapas não aprovadas continuam visíveis para revisão, mas fora
   do scheduler.
-- `buildSchedulerInput(userId, today)`: lê **só atividades com
+- `buildSchedulerInput(db, userId, today)`: lê **só atividades do `userId` com
   `status = 'ativo'`** (pausadas e concluídas ficam inteiramente fora da
   fila — suas etapas aprovadas não competem por horário enquanto isso não
   mudar) + etapas aprovadas dessas atividades, monta `Project[]`/`Task[]`
@@ -288,9 +261,11 @@ entram; o scheduler em si não sabe que "atividade" existe):
   alerta e, quando implica mudar escopo/prazo/estimativa de algo já
   aprovado, uma **sugestão** que entra no mesmo fluxo de proposta → aprovação
   do cadastro (não é um mecanismo novo).
-- `logExecution(stepId, { reason, note?, sessionMinutes })`: grava uma linha
-  em `execution_logs` (o incremento desta sessão, não o total) e, no mesmo
-  passo, soma `sessionMinutes` ao `activity_steps.actual_minutes` da etapa —
+- `logExecution(db, userId, stepId, { reason, note?, sessionMinutes })`:
+  confirma que a etapa é de uma atividade do `userId` (senão erro e nada é
+  gravado), grava uma linha em `execution_logs` (o incremento desta sessão,
+  não o total) e, no mesmo passo, soma `sessionMinutes` ao
+  `activity_steps.actual_minutes` da etapa —
   incremento atômico, nunca um recálculo somando logs retroativamente, para
   sessões parciais repetidas nunca se contarem duas vezes. `execution_logs`
   é só histórico de auditoria (append-only); `activity_steps.actual_minutes`
@@ -334,18 +309,30 @@ entram; o scheduler em si não sabe que "atividade" existe):
   proposta estrutural de reestimativa — sempre passa pela mesma tela de
   proposta → aprovação do cadastro, com a justificativa de quem/o que gerou
   a sugestão.
-- **Segurança:** RLS por posse em todas as tabelas novas — `user_id` direto
-  em `activities`, `owns_activity`/`owns_step` nas tabelas filhas (§6); a IA
-  nunca recebe dado de calendário, disponibilidade numérica ou dado de
-  outro usuário; `ANTHROPIC_API_KEY` só server-side, nunca exposta ao
-  cliente; falta adicioná-la ao `.env.local` (ainda não existe no repo).
+- **Segurança:** autorização por posse no app, em todas as tabelas novas —
+  `user_id` direto em `activities`; nas tabelas filhas a posse é checada por
+  join com `activities` dentro de `queries.ts`, que sempre recebe o `userId`
+  de `requireUser()` (§6). Isso vale para leitura **e escrita**: os ids de
+  atividade/etapa vêm do cliente, então cada escrita confirma a posse na
+  própria operação (o que o `with check` do RLS fazia). Toda Server Action
+  chama `requireUser()` antes de qualquer coisa — Server Actions são
+  endpoints POST públicos. O banco recusa UPDATE e DELETE direto em
+  `execution_logs` por gatilho (não impede TRUNCATE nem quem desliga o
+  gatilho); a IA nunca recebe dado de calendário, disponibilidade
+  numérica ou dado de outro usuário; `ANTHROPIC_API_KEY` só server-side,
+  nunca exposta ao cliente; falta adicioná-la ao `.env.local` (ainda não
+  existe no repo).
 
 ## 9. Testes e verificação
 
 - `src/lib/activities/`: schema (válido/inválido, limites de `estimated_minutes`,
   `estimated_minutes` nulo aceito quando `approved_at` também é nulo),
-  mapping (ida/volta com o scheduler, tabela do §7), queries com client
-  falso — mesmo padrão de `src/lib/availability/`.
+  mapping (ida/volta com o scheduler, tabela do §7), queries contra Postgres
+  em memória, incluindo o isolamento entre dois usuários na leitura **e na
+  escrita** (atividade, etapa e log de A invisíveis para B; `saveApprovedSteps`
+  e `logExecution` chamados por B com ids de A → erro e nada gravado) e o
+  append-only de `execution_logs` (UPDATE e DELETE direto recusados, cascata
+  aceita) — mesmo padrão de `src/lib/availability/`.
 - `saveApprovedSteps`: rejeita aprovação com `estimated_minutes` nulo; aceita
   e limpa `needs_clarification` quando um valor válido é fornecido.
 - `src/lib/ai/`: teste com resposta mockada (válida, fora de faixa,
@@ -372,12 +359,18 @@ entram; o scheduler em si não sabe que "atividade" existe):
   estima. O prompt de `proposeActivityPlan` precisa deixar explícito que a
   saída é só proposta — nunca data, hora ou "cronograma" — do contrário o
   projeto reabre exatamente o erro que a regra sempre quis evitar.
-- **RLS agora está escrita por extenso (§6)**, inclusive para as tabelas
-  filhas sem `user_id` próprio (`owns_activity`/`owns_step`, revisadas por
-  um subagente independente contra o padrão de `availability` do Perfil de
-  rotina). **RLS habilitado não é o mesmo que isolamento comprovado** — só
-  testar com dois usuários reais confirma; esse teste depende do Perfil de
-  rotina (que define a autenticação) existir primeiro.
+- **A autorização é do app, não do banco (§6, §8).** Nas tabelas filhas sem
+  `user_id` próprio, esquecer o join de posse numa query vaza dados entre
+  usuários, e o banco não segura (o usuário padrão da imagem do Postgres é
+  superusuário e ignora RLS). **Autorização escrita não é isolamento
+  comprovado** — o teste com dois usuários (§9) comprova, e como roda contra
+  um Postgres em memória não precisa de dois usuários reais; ele ainda
+  depende do schema do Perfil de rotina (a tabela de usuários) existir
+  primeiro. Se o app virar multiusuário, avaliar RLS com uma role restrita. A decisão de
+  não ter `user_id` nas tabelas filhas (§6) foi tomada com RLS; sem ele, o
+  plano reavalia — um `user_id` redundante, com chave estrangeira composta
+  `(activity_id, user_id)`, simplifica as queries e as torna mais difíceis de
+  errar.
 - **Confiança (`confidence`) é qualitativa, não estatística.** A IA propõe
   `'alta'/'media'/'baixa'` como leitura dela mesma sobre a própria proposta —
   nunca uma probabilidade calibrada. Na primeira interface pode aparecer
@@ -408,8 +401,9 @@ antecipa nem a implementa.
 1. `src/lib/activities/` puro, com TDD (`schema`, `mapping`).
 2. `src/lib/ai/` (proposta + Zod + teste com resposta mockada).
 3. `src/lib/planning/` (`buildSchedulerInput`, `checkForRisks`), puro, TDD.
-4. Migration e `queries.ts` de `src/lib/activities/` e `src/lib/execution/`
-   (client falso).
+4. Migration (o gatilho de append-only em migration customizada) e `queries.ts` de
+   `src/lib/activities/` e `src/lib/execution/`, com testes contra Postgres
+   em memória.
 5. Telas de cadastro + revisão/aprovação (`src/app/atividades/`).
 6. Tela Hoje + alertas (`src/app/hoje/`).
 7. `src/lib/execution/` + ação de concluir/parcial + motivo.

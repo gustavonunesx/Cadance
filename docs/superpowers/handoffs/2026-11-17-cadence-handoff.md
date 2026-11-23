@@ -2,6 +2,20 @@
 
 > Escrito para retomar o trabalho em outra máquina, sem depender do
 > histórico desta conversa. Leia este arquivo inteiro antes de agir.
+>
+> **Atualização 2026-11-23:** o dono trocou o Supabase por **Postgres na
+> Railway**. Os specs de Perfil de rotina e de Atividades foram adaptados
+> (login por link mágico via biblioteca no app, autorização no app em vez de
+> RLS, Drizzle como acesso ao banco). Onde este handoff diz Supabase, RLS,
+> `auth.uid()` ou "preparar o Supabase", vale o que está nos specs
+> atualizados. A aprovação do dono vale para o comportamento e o modelo de
+> dados; as partes adaptadas (login, banco, autorização) são **propostas
+> ainda sem aprovação** e passaram por uma revisão técnica independente em
+> 2026-11-23, que substitui a revisão de RLS descrita abaixo. O
+> `.env.local.example` existe no repo e ainda lista as variáveis do Supabase.
+> O parser de `.md` continua cancelado e as autorizações da seção
+> "Pendências" continuam valendo: nada de plano, código ou instalação até o
+> dono dizer.
 
 ## Estado atual
 
