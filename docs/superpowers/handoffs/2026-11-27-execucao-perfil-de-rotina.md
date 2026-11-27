@@ -48,11 +48,11 @@
 | Tarefa | Estado | Commit | Testes ao fim | Observações / V# |
 | --- | --- | --- | --- | --- |
 | T1 deps, shadcn, env | feita | `542aee7` (+ `8869f39` next 15.5.29) | 88 | V11 passou. `env.ts` lança sem variáveis: não importar em build/middleware antes do `.env.local` |
-| T2 módulos puros (`availability`, `safeRedirectPath`) | próxima | — | 146 | |
-| T3 Drizzle, migration, queries | pendente | — | 152 | |
-| T4 login (Better Auth, middleware, `requireUser`) | pendente | — | 170 | rodar `/security-review` e revisor com foco em segurança |
-| T5 tela Rotina | pendente | — | 170 | |
-| T6 README (preparo + roteiro manual) | pendente | — | 170 | depende do preparo do dono |
+| T2 módulos puros (`availability`, `safeRedirectPath`) | feita (revisão independente em andamento) | `92ebc0d` | 148 | +2 testes em `safeRedirectPath` (ramo `catch`, caractere de controle); contagens seguintes sobem 2 |
+| T3 Drizzle, migration, queries | em andamento (implementador despachado, sem commit) | — | 154 | |
+| T4 login (Better Auth, middleware, `requireUser`) | pendente | — | 172 | rodar `/security-review` e revisor com foco em segurança |
+| T5 tela Rotina | pendente | — | 172 | |
+| T6 README (preparo + roteiro manual) | pendente | — | 172 | depende do preparo do dono |
 
 ## Processo por tarefa (série)
 
@@ -127,6 +127,20 @@ não confie em relatório que não chegou.
   "merged into tsx"); sem ação.
 - `.env.local` não existe e uma regra de permissão bloqueia até um `Test-Path` nele: o
   preparo do dono é o que o cria.
+
+## Notas de execução (T2)
+
+- Código idêntico aos blocos do plano; sem desvios. RED visto antes do GREEN em cada arquivo
+  de teste; a prova de mutação do `//` em `safeRedirectPath` passou (só `/.//evil.com` fica
+  vermelho sem a linha).
+- O controlador acrescentou 2 testes em `safeRedirectPath` (ramo `catch` do `new URL` e
+  caractere de controle no meio do caminho): sem eles, remover `hasForbiddenCharacter` ou
+  trocar o retorno do `catch` não quebrava nada. Cada um falha sob a mutação que cobre.
+- **Para a T3:** `AvailabilityRow` usa `isPeak` (propriedade Drizzle); o schema deve declarar
+  `isPeak: boolean('is_peak')`.
+- **Para a T5:** o Zod descarta chaves extras (`user_id` não atravessa o schema): vale um teste
+  na Server Action. `findCell` e `isDirty` indexam por posição na ordem canônica de 21
+  células (sem `noUncheckedIndexedAccess`): a entrada tem de vir de `rowsToSlots`.
 
 ## Depois do Perfil de rotina
 
