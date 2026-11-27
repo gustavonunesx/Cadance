@@ -87,8 +87,8 @@ Isso resolve o problema porque:
 
 > 📝 Nota: nasce mono-usuário (resolve o *seu* problema primeiro). Mas o modelo
 > de dados já traz `user_id`, então virar multiusuário (ex: você distribuindo
-> tarefas para a equipe da Titan Labs no futuro) é ligar o Supabase Auth e as
-> políticas de acesso — sem refazer estrutura.
+> tarefas para a equipe da Titan Labs no futuro) é adicionar autenticação e
+> filtrar as queries por `user_id` — sem refazer estrutura.
 
 ---
 
@@ -98,7 +98,7 @@ Isso resolve o problema porque:
 |---|---|---|
 | Frontend | Next.js 15 (App Router) + React + TypeScript | Você já domina; e como você vai abrir isso no celular durante o dia, web responsivo/PWA é ideal |
 | Estilo | Tailwind CSS + shadcn/ui | Consistência e velocidade |
-| Banco de dados | Supabase (Postgres) | Guardar rotina, projetos, tarefas, cronograma e sessões de foco; já domina |
+| Banco de dados | Postgres na Railway | Guardar rotina, projetos, tarefas, cronograma e sessões de foco; já incluso no seu plano da Railway |
 | IA — análise do `.md` e estimativa | Claude API — **Sonnet** | A parte de entender o projeto e estimar duração de tarefa exige raciocínio real, não só completar texto |
 | Motor de distribuição | **Algoritmo determinístico** (código, não IA) | Ver regra de negócio nº 1 abaixo — a IA estima, mas quem *distribui as horas nos dias* é um algoritmo, para o cronograma bater certo na conta |
 | Deploy | Vercel | Gratuito, nativo com Next.js, PWA fácil |
@@ -182,7 +182,7 @@ no formato brasileiro (ex: "1h30", "40 min").
 -- Disponibilidade da rotina do usuário (por dia da semana e período)
 create table availability (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users(id),
+  user_id uuid,                         -- sem FK: ainda não há tabela de usuários (v1)
   weekday int not null check (weekday between 0 and 6), -- 0=domingo
   period text not null check (period in ('manha','tarde','noite')),
   hours numeric not null default 0,     -- horas livres naquele período/dia
@@ -192,7 +192,7 @@ create table availability (
 -- Projetos
 create table projects (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users(id),
+  user_id uuid,                         -- sem FK: ainda não há tabela de usuários (v1)
   name text not null,
   source_md text,                       -- o .md original importado
   deadline date,                        -- opcional

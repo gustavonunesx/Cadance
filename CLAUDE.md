@@ -14,7 +14,7 @@
 
 ## Stack
 Next.js 15 (App Router) + React + TypeScript · Tailwind CSS + shadcn/ui ·
-Supabase (Postgres, auth) · Claude API (Sonnet) · Vitest · deployed to Vercel.
+Postgres on Railway · Claude API (Sonnet) · Vitest · deployed to Vercel.
 
 Architecture: **single Next.js app**.
 
@@ -104,7 +104,7 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
   in file order; the rest of the `.md` is context for the estimate.
 - `src/lib/ai/` — Claude API, estimation only, Zod-validated (`estimated_minutes`,
   `difficulty`, `needs_clarification`). Never extracts tasks, never schedules.
-- `src/lib/supabase/` — client + queries.
+- `src/lib/db/` — Railway Postgres client + queries. Server-side only (no browser access to the DB).
 - `src/components/` — reusable UI; shadcn primitives stay in `components/ui/`.
 - `src/types/` — shared TypeScript types.
 - `tests/` — Vitest, mirroring `src/`.
@@ -143,7 +143,7 @@ Specs, read before implementing:
   `npm run lint` → `npm run typecheck` → only then the next slice. Never build the
   whole app in one pass. Scheduler logic is written test-first.
 - **Never**: show the full task list on the "Hoje" screen (today only) · pack a day
-  to 100% · hide an infeasibility alert · hardcode Supabase/Anthropic keys (they
+  to 100% · hide an infeasibility alert · hardcode database/Anthropic credentials (they
   live in `.env.local`) · mark a task done with tests, lint or typecheck failing.
 
 ## Engineering rules
@@ -155,7 +155,7 @@ Specs, read before implementing:
 - Never commit secrets; keep them in gitignored env files (`.env`/`.env.local`) — `.claude/settings.local.json` is only for MCP-server credentials referenced by `.mcp.json`.
 - Fix every compilation/syntax/lint error found during a session — regardless of whether you edited the file. Never leave the build broken or label errors "pre-existing, not related".
 - When performing a code review (user requests it or a workflow triggers it), always use `code-reviewer`. (`security-reviewer` and the `uncle-bob-craft` skill are not installed in this project — install the `agents` / `skills` groups via `/aia-harness:init` to use them.)
-- Environment secrets (`NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`) live in `.env.local` only. `SUPABASE_SERVICE_ROLE_KEY` and `ANTHROPIC_API_KEY` are server-side only — never expose either to the client.
+- Environment secrets (`DATABASE_URL`, `ANTHROPIC_API_KEY`) live in `.env.local` only. Both are server-side only — never expose either to the client (no `NEXT_PUBLIC_` prefix).
 
 @.claude/memory/INSTRUCTIONS.md
 @.claude/memory/MEMORY.md
