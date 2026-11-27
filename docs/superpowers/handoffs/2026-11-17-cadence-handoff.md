@@ -16,6 +16,11 @@
 > O parser de `.md` continua cancelado e as autorizações da seção
 > "Pendências" continuam valendo: nada de plano, código ou instalação até o
 > dono dizer.
+>
+> **Atualização 2026-11-27:** o dono aprovou o plano do Perfil de rotina e liberou
+> a implementação ("APROVO E PROSSIGA"); a restrição "nada de plano, código ou
+> instalação" acima **não vale mais**. Estado de execução e como retomar:
+> `2026-11-27-execucao-perfil-de-rotina.md` (mesma pasta).
 
 ## Estado atual
 

@@ -1,6 +1,8 @@
 # Estado do projeto e próximos passos
 
 > Atualizado em 2026-11-05. Leia este arquivo primeiro numa sessão nova; o contexto fixo continua no `CLAUDE.md`.
+>
+> **Atualização 2026-11-27:** parte deste arquivo está superada (Supabase → Railway; o parser de `.md` foi cancelado; o plano do Perfil de rotina foi escrito e aprovado e a implementação está em andamento). Para o estado atual e o que fazer a seguir, leia `docs/superpowers/handoffs/2026-11-27-execucao-perfil-de-rotina.md`.
 
 ## Onde estamos
 
