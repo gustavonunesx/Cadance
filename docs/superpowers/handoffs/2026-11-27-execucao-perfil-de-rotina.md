@@ -47,8 +47,8 @@
 
 | Tarefa | Estado | Commit | Testes ao fim | Observações / V# |
 | --- | --- | --- | --- | --- |
-| T1 deps, shadcn, env | em andamento (implementador despachado, sem commit) | — | 88 | |
-| T2 módulos puros (`availability`, `safeRedirectPath`) | pendente | — | 146 | |
+| T1 deps, shadcn, env | feita | `542aee7` (+ `8869f39` next 15.5.29) | 88 | V11 passou. `env.ts` lança sem variáveis: não importar em build/middleware antes do `.env.local` |
+| T2 módulos puros (`availability`, `safeRedirectPath`) | próxima | — | 146 | |
 | T3 Drizzle, migration, queries | pendente | — | 152 | |
 | T4 login (Better Auth, middleware, `requireUser`) | pendente | — | 170 | rodar `/security-review` e revisor com foco em segurança |
 | T5 tela Rotina | pendente | — | 170 | |
@@ -106,6 +106,27 @@ não confie em relatório que não chegou.
 ## Resultados das verificações V1–V16
 
 (Preencher conforme as tarefas fecham: passou / falhou / plano B aplicado.)
+
+- **V11 (T1): passou.** `typecheck` e `build` com exit 0 sem `tw-animate-css` nem `shadcn/tailwind.css`; plano B não aplicado.
+
+## Notas de execução (T1)
+
+- **`next` 15.5.25 → 15.5.29** (só o lock, commit `8869f39`, fora do plano): corrige os
+  advisories crítico (otimizador de imagem com SVG) e alto (DoS em Server Actions) e os
+  moderados de cache poisoning e de cookie HttpOnly no runtime Edge. Sobra no `npm audit` só
+  o `postcss` aninhado do `next`, que a 16.x corrige (major; fora do escopo).
+- `npm audit` completo foi de 14 para 18: as 4 novas são moderadas e só de dev
+  (`drizzle-kit` → `@esbuild-kit/esm-loader` → `esbuild@0.18.20`); o `npm audit fix --force`
+  faria downgrade do `drizzle-kit`: não aplicar. O `--omit=dev` sobe por artefato: o
+  `better-auth` declara `vitest` e `drizzle-kit` como `peerOptional`, e o npm passou a
+  contá-los como produção.
+- `npm` 11.20 avisa que os `postinstall` de `esbuild` (3 cópias) e `unrs-resolver` não estão
+  em `allowScripts`. Não foram aprovados nem negados: testes e lint funcionam sem eles;
+  conferir com `drizzle-kit generate` na T3.
+- `drizzle-kit@0.31.11` traz dependências marcadas como deprecated (`@esbuild-kit/*`,
+  "merged into tsx"); sem ação.
+- `.env.local` não existe e uma regra de permissão bloqueia até um `Test-Path` nele: o
+  preparo do dono é o que o cria.
 
 ## Depois do Perfil de rotina
 
