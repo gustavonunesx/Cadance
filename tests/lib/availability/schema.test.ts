@@ -37,11 +37,24 @@ describe('availabilitySchema', () => {
     expect(firstMessage(zeroWeek())).toBeNull();
   });
 
+  it('descarta chaves a mais: um `userId` vindo do navegador não chega à saída e a validação passa', () => {
+    const slots: unknown[] = zeroWeek();
+    slots[0] = { ...zeroWeek()[0], userId: 'outro-usuario' };
+
+    const result = availabilitySchema.safeParse(slots);
+
+    expect(result.success).toBe(true);
+    expect(result.success && result.data[0]).not.toHaveProperty('userId');
+  });
+
   it.each([
     { hours: 0.25, message: 'Use passos de 30 minutos.' },
     { hours: -0.5, message: 'As horas não podem ser negativas.' },
     { hours: 12.5, message: 'Cada período aceita no máximo 12 horas.' },
     { hours: 13, message: 'Cada período aceita no máximo 12 horas.' },
+    { hours: Number.NaN, message: 'Horas inválidas.' },
+    { hours: Number.POSITIVE_INFINITY, message: 'Horas inválidas.' },
+    { hours: Number.NEGATIVE_INFINITY, message: 'Horas inválidas.' },
   ])('recusa $hours h num período: $message', ({ hours, message }) => {
     expect(firstMessage(withSlot(zeroWeek(), 1, 'manha', { hours }))).toBe(message);
   });

@@ -108,10 +108,18 @@ describe('slotsToRows', () => {
     expect(rowsToSlots(slotsToRows(slots))).toEqual(slots);
   });
 
-  it('devolve só weekday, period, hours e isPeak (nunca user_id)', () => {
-    const rows = slotsToRows(rowsToSlots([]));
+  it('devolve só weekday, period, hours e isPeak: um `userId` que viaje no slot não vira coluna (o dono vem da sessão)', () => {
+    // Slots "envenenados": além do contrato, carregam o dono. Entram por uma variável (não por um literal)
+    // para o TypeScript aceitar as propriedades a mais, como os dados que chegam do navegador.
+    const poisoned = rowsToSlots([]).map((slot) => ({ ...slot, userId: 'outro-usuario', user_id: 'outro-usuario' }));
+
+    const rows = slotsToRows(poisoned);
 
     expect(rows).toHaveLength(21);
-    for (const item of rows) expect(Object.keys(item).sort()).toEqual(['hours', 'isPeak', 'period', 'weekday']);
+    for (const item of rows) {
+      expect(item).not.toHaveProperty('userId');
+      expect(item).not.toHaveProperty('user_id');
+      expect(Object.keys(item).sort()).toEqual(['hours', 'isPeak', 'period', 'weekday']);
+    }
   });
 });
