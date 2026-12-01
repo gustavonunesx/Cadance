@@ -48,11 +48,11 @@
 | Tarefa | Estado | Commit | Testes ao fim | Observações / V# |
 | --- | --- | --- | --- | --- |
 | T1 deps, shadcn, env | feita | `542aee7` (+ `8869f39` next 15.5.29) | 88 | V11 passou. `env.ts` lança sem variáveis: não importar em build/middleware antes do `.env.local` |
-| T2 módulos puros (`availability`, `safeRedirectPath`) | feita (revisão independente em andamento) | `92ebc0d` | 148 | +2 testes em `safeRedirectPath` (ramo `catch`, caractere de controle); contagens seguintes sobem 2 |
-| T3 Drizzle, migration, queries | em andamento (implementador despachado, sem commit) | — | 154 | |
-| T4 login (Better Auth, middleware, `requireUser`) | pendente | — | 172 | rodar `/security-review` e revisor com foco em segurança |
-| T5 tela Rotina | pendente | — | 172 | |
-| T6 README (preparo + roteiro manual) | pendente | — | 172 | depende do preparo do dono |
+| T2 módulos puros (`availability`, `safeRedirectPath`) | feita; revisão independente: conformidade PASS, qualidade PASS com ajustes (0 bloqueio, 0 maior); endurecimento aplicado | `92ebc0d` + `cbff918` (endurecimento) | 148 (164 com o endurecimento) | +2 testes em `safeRedirectPath` (ramo `catch`, caractere de controle). Endurecimento: `safeRedirectPath` recusa protocolo que não seja http(s), entrada não string e mais de 2048 caracteres; teste do `userId` em `slotsToRows` deixou de ser vazio; teste de `userId` removido pelo Zod; `NaN`/`Infinity` em horas |
+| T3 Drizzle, migration, queries | feita; revisão independente: conformidade PASS, qualidade PASS com ajustes (1 maior + menores corrigidos) | `5c7013a` | 154 (170 com o endurecimento da T2) | V1, V2, V6, V8, V10, V12 passaram; V9 e a metade real do V13 esperam o `.env.local`/Railway do dono (ver "Notas de execução (T3)") |
+| T4 login (Better Auth, middleware, `requireUser`) | em andamento (implementador despachado em 2026-12-01, sem commit; se a sessão caiu, ver "Se a sessão caiu") | — | 188 | rodar `/security-review` e revisor com foco em segurança; ler as notas "Para a T4" abaixo |
+| T5 tela Rotina | pendente | — | 188 | ler as notas "Para a T5" abaixo |
+| T6 README (preparo + roteiro manual) | pendente | — | 188 | depende do preparo do dono; ler "Para a T6/deploy" |
 
 ## Processo por tarefa (série)
 
@@ -108,6 +108,13 @@ não confie em relatório que não chegou.
 (Preencher conforme as tarefas fecham: passou / falhou / plano B aplicado.)
 
 - **V11 (T1): passou.** `typecheck` e `build` com exit 0 sem `tw-animate-css` nem `shadcn/tailwind.css`; plano B não aplicado.
+- **V1 (T3): passou.** `uuid("id")` com `pg_catalog.gen_random_uuid()` em user/session/account/verification; FKs `uuid`.
+- **V2 (T3): passou.** `numeric('hours', { mode: 'number' })` volta como `number`; o teste fixa o `typeof`.
+- **V6 (T3): passou.** Spike: sem `--> statement-breakpoint` entre statements a migration falha (erro embrulhado "Failed query: …"); com o marcador, e na migration real, aplica.
+- **V8 (T3): passou.** `npx auth@1.7.28 generate` com `scripts/auth-cli.ts` gera `auth-schema.ts` sem banco; reexecutar não muda o arquivo e `db:generate` depois diz "No schema changes".
+- **V10 (T3): passou** para PGlite e `pg` (ambos atribuíveis a `Database`).
+- **V12 (T3): passou.** `drizzle-kit generate` funciona sem `allowScripts` do esbuild; SQL conferido (FK cascade, UNIQUE, 3 CHECKs, sem RLS, breakpoints).
+- **V9 e V13 (T3): pendentes do preparo do dono** (TLS real via `pg_stat_ssl` e `tsx --env-file` com o `.env.local` verdadeiro). Offline passou: o `--env-file` repassa a flag e, sem variáveis, o script falha antes de conectar.
 
 ## Notas de execução (T1)
 
@@ -141,6 +148,16 @@ não confie em relatório que não chegou.
 - **Para a T5:** o Zod descarta chaves extras (`user_id` não atravessa o schema): vale um teste
   na Server Action. `findCell` e `isDirty` indexam por posição na ordem canônica de 21
   células (sem `noUncheckedIndexedAccess`): a entrada tem de vir de `rowsToSlots`.
+
+## Notas de execução (T3)
+
+- Código idêntico aos blocos do plano, salvo as correções da revisão independente: `client.ts` (listener `'error'` no pool, `connectionTimeoutMillis` de 10 s, remoção de todo parâmetro `ssl*` da URL), `migrate.ts` (checagem de TLS antes do DDL; mostra `error.cause`), `package.json` (`npx -y auth@…`) e `queries.test.ts` (horas únicas por slot, picos movidos no segundo salvamento, violação fixada em `availability_hours_range`).
+- `drizzle/0000_perfil-de-rotina.sql` foi tornada idempotente a pedido do hook do harness (`IF NOT EXISTS`; FKs em bloco `DO $$ … EXCEPTION WHEN duplicate_object`); aplicada 2x em PGlite sem erro. O Drizzle roda cada migration uma vez, então os guards são só seguro extra e podem mascarar divergência de schema; o hook vai pedir o mesmo nas próximas migrations.
+- O PowerShell 5.1 engole o `--` do npm: `npm run db:generate -- --name=x` não repassa a flag. Use `npm run db:generate '--' --name=x` (ou `npx drizzle-kit generate --name=x`). Vale também para `npm run create-user -- email "Nome"` (T4) e para o README (T6).
+- **Para a T4:** (1) nunca logar o `.message` de um erro do Drizzle: `DrizzleQueryError` embute o SQL e os parâmetros, inclusive o token do link mágico em `verification`; logar só nome/código. (2) o barrel `@/lib/db` roda `parseEnv` e cria o Pool: os testes importam `@/lib/db/schema`. (3) `POST /sign-in/magic-link` por HTTP devolve 404 nesta versão; o pedido do link vai pelo servidor (`auth.api.signInMagicLink`). (4) com e-mail desconhecido a biblioteca envia mesmo assim; quem protege é o guard do app (usuário existente). (5) o token fica em texto puro em `verification` (`magic-link:<token>`; `storeToken: 'hashed'` está fora do plano).
+- **Para a T5:** o contrato dos 21 slots vive só em `availabilitySchema`. A Server Action deve chamar `availabilitySchema.parse` antes de `saveAvailability` (com `[]` o Drizzle lança erro cru; 20 slots seriam aceitos e o slot que faltou manteria a linha antiga) e ter teste disso.
+- **Para a T6/deploy:** o cookie só ganha `Secure` e o prefixo `__Secure-` se `BETTER_AUTH_URL` for https.
+- Lacuna conhecida da T2, baixa prioridade: um mutante de `rowsToSlots` que devolve a própria linha ainda passa nos testes do mapping (as linhas do fixture só têm 4 chaves).
 
 ## Depois do Perfil de rotina
 
