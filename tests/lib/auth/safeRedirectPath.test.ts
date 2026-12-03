@@ -23,6 +23,13 @@ describe('safeRedirectPath', () => {
     { caso: 'URL absoluta com outra porta', next: 'http://localhost:3001/x' },
     // `blob:http://localhost:3000/abc` tem a origem do site e voltaria como URL absoluta, não como caminho.
     { caso: 'esquema blob: com a origem do site', next: 'blob:http://localhost:3000/abc' },
+    // A biblioteca de login recusa `%2F` e `%5C` (qualquer caixa) no caminho e responde 403 ao abrir o link do e-mail;
+    // o `new URL` os mantém codificados e o resultado ainda seria um caminho da mesma origem.
+    { caso: 'barra codificada (/%2F)', next: '/%2F' },
+    { caso: 'barras codificadas em minúsculas (/%2f%2fevil.com)', next: '/%2f%2fevil.com' },
+    { caso: 'barra invertida codificada (/a%5Cb)', next: '/a%5Cb' },
+    { caso: 'barra invertida codificada em minúsculas (/a%5cb)', next: '/a%5cb' },
+    { caso: 'barra codificada em URL absoluta da mesma origem', next: 'http://localhost:3000/a%2Fb' },
   ])('recusa $caso', ({ next }) => {
     expect(safeRedirectPath(next, ORIGIN)).toBe(FALLBACK);
   });
@@ -68,6 +75,14 @@ describe('safeRedirectPath', () => {
 
   it('mantém um caminho válido com query', () => {
     expect(safeRedirectPath('/rotina?semana=2', ORIGIN)).toBe('/rotina?semana=2');
+  });
+
+  // A biblioteca só olha o caminho (corta em `?` e `#`): separador codificado na query ela aceita, então o app também.
+  it.each([
+    { caso: '%2F', next: '/rotina?volta=%2Fprojetos' },
+    { caso: '%5C', next: '/rotina?volta=%5Cprojetos' },
+  ])('mantém $caso codificado na query (só o caminho é checado)', ({ next }) => {
+    expect(safeRedirectPath(next, ORIGIN)).toBe(next);
   });
 
   it('aceita URL absoluta da mesma origem e devolve só o caminho', () => {

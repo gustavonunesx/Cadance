@@ -22,6 +22,9 @@ export interface MagicLinkRequestDeps {
  * quem é usuário existente e só enquanto houver menos de `MAX_ACTIVE_LINKS` links ativos. O limite é
  * global porque o app é de uma pessoa só; com mais usuários, filtrar por e-mail.
  *
+ * O limite é "macio": verificar e depois enviar não é atômico, então pedidos simultâneos podem passar de
+ * `MAX_ACTIVE_LINKS`. Risco registrado para decisão do dono (A5 e "Riscos" do plano).
+ *
  * `email` já normalizado (`emailSchema`) e `callbackURL` já validado (`safeRedirectPath`).
  */
 export async function requestMagicLink(

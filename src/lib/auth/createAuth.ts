@@ -34,6 +34,11 @@ export function createAuth({ db, secret, baseURL, sendMagicLink }: AuthDeps) {
         // Cadastro desligado. O plugin só barra na verificação do link (new_user_signup_disabled);
         // no pedido ele envia mesmo assim — quem barra e-mail desconhecido é `requestMagicLink`.
         disableSignUp: true,
+        // Em `verification` fica o hash do token, não o token que vai no link do e-mail. Assim quem lê o
+        // banco, ou o log da biblioteca quando uma consulta falha (ele imprime os parâmetros), não consegue
+        // abrir o link. O prefixo `magic-link:` do `identifier` permanece, então o guard de
+        // `requestMagicLink` continua contando os links ativos.
+        storeToken: 'hashed',
         sendMagicLink: async ({ email, url }) => sendMagicLink({ email, url }),
       }),
       nextCookies(), // sempre o último plugin

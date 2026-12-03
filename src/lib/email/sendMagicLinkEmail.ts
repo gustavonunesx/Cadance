@@ -6,6 +6,7 @@ const resend = new Resend(env.RESEND_API_KEY);
 // COPY PROVISÓRIA — confirmar com o dono (A10).
 const SUBJECT = 'Seu link de acesso ao Cadence';
 
+// COPY PROVISÓRIA — confirmar com o dono (A10).
 function bodyText(url: string): string {
   return [
     'Use o link abaixo para entrar no Cadence. Ele vale por 5 minutos e só pode ser usado uma vez.',
@@ -24,5 +25,9 @@ export async function sendMagicLinkEmail({ email, url }: { email: string; url: s
     subject: SUBJECT,
     text: bodyText(url),
   });
-  if (error) throw new Error(`Falha ao enviar o e-mail de login (${error.name}).`);
+  if (error) {
+    // Distingue nos logs a recusa do provedor de uma falha do banco. Só o nome do erro: nunca e-mail nem URL.
+    console.error('[email] envio recusado pelo provedor:', error.name);
+    throw new Error(`Falha ao enviar o e-mail de login (${error.name}).`);
+  }
 }

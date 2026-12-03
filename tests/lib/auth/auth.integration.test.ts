@@ -1,7 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { count, eq } from 'drizzle-orm';
 import { createAuth } from '@/lib/auth/createAuth';
 import { createUser } from '@/lib/auth/createUser';
+import { requestMagicLink } from '@/lib/auth/requestMagicLink';
+import type { MagicLinkOutcome } from '@/lib/auth/requestMagicLink';
 import { session, user, verification } from '@/lib/db/schema';
 import { createTestDb } from '../../helpers/testDb';
 import type { TestDb } from '../../helpers/testDb';
@@ -67,6 +69,10 @@ async function countSessions(): Promise<number> {
   return row.total;
 }
 
+async function listVerifications(): Promise<{ identifier: string; value: string }[]> {
+  return testDb.db.select({ identifier: verification.identifier, value: verification.value }).from(verification);
+}
+
 describe('login por link mágico (Better Auth + Drizzle + PGlite)', () => {
   it('pedido para o usuário existente envia um link de verificação com token', async () => {
     const link = await requestLink(OWNER_EMAIL);
@@ -78,6 +84,25 @@ describe('login por link mágico (Better Auth + Drizzle + PGlite)', () => {
     // `requestMagicLink` conta os links ativos por este prefixo em `verification.identifier`.
     const rows = await testDb.db.select({ identifier: verification.identifier }).from(verification);
     expect(rows.some((row) => row.identifier.startsWith('magic-link:'))).toBe(true);
+  });
+
+  it('grava só o hash do token em verification: o token do link não aparece e o prefixo magic-link: permanece', async () => {
+    const before = new Set((await listVerifications()).map((row) => row.identifier));
+
+    const link = await requestLink(OWNER_EMAIL);
+
+    const token = new URL(link.url).searchParams.get('token') ?? '';
+    const stored = await listVerifications();
+    expect(token).not.toBe('');
+    // Nem `identifier` nem `value` de nenhuma linha guardam o token que foi para o e-mail.
+    for (const row of stored) {
+      expect(row.identifier).not.toContain(token);
+      expect(row.value).not.toContain(token);
+    }
+    // `requestMagicLink` conta os links ativos por este prefixo: com o hash ele precisa continuar lá.
+    const created = stored.filter((row) => !before.has(row.identifier));
+    expect(created).toHaveLength(1);
+    expect(created[0].identifier).toMatch(/^magic-link:/);
   });
 
   it('abrir o link cria a sessão (cookie) e redireciona para o callbackURL', async () => {
@@ -142,7 +167,9 @@ describe('login por link mágico (Better Auth + Drizzle + PGlite)', () => {
       }),
     );
 
-    expect(response.ok).toBe(false);
+    expect(response.status).toBe(400);
+    const body: unknown = await response.json();
+    expect(body).toMatchObject({ code: 'EMAIL_PASSWORD_SIGN_UP_DISABLED' });
     expect(await countUsers()).toBe(usersBefore);
   });
 
@@ -159,5 +186,51 @@ describe('login por link mágico (Better Auth + Drizzle + PGlite)', () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(rows[0].id).toMatch(UUID);
     expect(rows[0].userId).toBe(ownerId);
+  });
+});
+
+describe('guard do pedido de link sobre a biblioteca real', () => {
+  // O arquivo compartilha o banco: sem limpar, os links que sobraram dos testes acima contariam no limite.
+  beforeEach(async () => {
+    await testDb.db.delete(verification);
+  });
+
+  /** Mesmo caminho da Server Action: o guard decide e, só então, a biblioteca grava o token e "envia". */
+  function ask(): Promise<MagicLinkOutcome> {
+    return requestMagicLink(
+      {
+        db: testDb.db,
+        signInMagicLink: async ({ email, callbackURL }) => {
+          await auth.api.signInMagicLink({
+            body: { email, callbackURL, errorCallbackURL: '/login' },
+            headers: new Headers(),
+          });
+        },
+      },
+      { email: OWNER_EMAIL, callbackURL: '/rotina' },
+    );
+  }
+
+  it('3 pedidos enviam, o 4º é barrado e abrir um link libera uma vaga', async () => {
+    const sentBefore = sentLinks.length;
+
+    const outcomes = [await ask(), await ask(), await ask(), await ask()];
+
+    expect(outcomes).toEqual(['sent', 'sent', 'sent', 'throttled']);
+    expect(sentLinks).toHaveLength(sentBefore + 3);
+
+    await openLink(sentLinks[sentBefore].url);
+
+    expect(await ask()).toBe('sent');
+  });
+
+  it('o link gravado vale 5 minutos (o texto do e-mail e a janela do limite dependem disso)', async () => {
+    await ask();
+
+    const [row] = await testDb.db.select({ expiresAt: verification.expiresAt }).from(verification);
+
+    const remainingMs = row.expiresAt.getTime() - Date.now();
+    expect(remainingMs).toBeGreaterThan(4.5 * 60_000);
+    expect(remainingMs).toBeLessThanOrEqual(5 * 60_000);
   });
 });

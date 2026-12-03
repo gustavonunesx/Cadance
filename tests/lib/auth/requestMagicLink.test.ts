@@ -89,4 +89,32 @@ describe('requestMagicLink', () => {
 
     expect((await request(OWNER)).outcome).toBe('sent');
   });
+
+  it('link que expira neste mesmo instante já não conta', async () => {
+    await seedLinks(MAX_ACTIVE_LINKS, NOW);
+
+    expect((await request(OWNER)).outcome).toBe('sent');
+  });
+
+  it('só conta links de login: outras linhas de verification não entram no limite', async () => {
+    await seedLinks(MAX_ACTIVE_LINKS - 1, inOneMinute);
+    await testDb.db.insert(verification).values({ identifier: 'reset-password:abc', value: '{}', expiresAt: inOneMinute });
+
+    expect((await request(OWNER)).outcome).toBe('sent');
+  });
+
+  it('se o envio falhar, a falha sobe para quem chamou (a Server Action decide o que mostrar)', async () => {
+    await expect(
+      requestMagicLink(
+        {
+          db: testDb.db,
+          signInMagicLink: async () => {
+            throw new Error('provedor fora do ar');
+          },
+          now: () => NOW,
+        },
+        { email: OWNER, callbackURL: '/rotina' },
+      ),
+    ).rejects.toThrow('provedor fora do ar');
+  });
 });
