@@ -50,9 +50,9 @@
 | T1 deps, shadcn, env | feita | `542aee7` (+ `8869f39` next 15.5.29) | 88 | V11 passou. `env.ts` lança sem variáveis: não importar em build/middleware antes do `.env.local` |
 | T2 módulos puros (`availability`, `safeRedirectPath`) | feita; revisão independente: conformidade PASS, qualidade PASS com ajustes (0 bloqueio, 0 maior); endurecimento aplicado | `92ebc0d` + `cbff918` (endurecimento) | 148 (164 com o endurecimento) | +2 testes em `safeRedirectPath` (ramo `catch`, caractere de controle). Endurecimento: `safeRedirectPath` recusa protocolo que não seja http(s), entrada não string e mais de 2048 caracteres; teste do `userId` em `slotsToRows` deixou de ser vazio; teste de `userId` removido pelo Zod; `NaN`/`Infinity` em horas |
 | T3 Drizzle, migration, queries | feita; revisão independente: conformidade PASS, qualidade PASS com ajustes (1 maior + menores corrigidos) | `5c7013a` | 154 (170 com o endurecimento da T2) | V1, V2, V6, V8, V10, V12 passaram; V9 e a metade real do V13 esperam o `.env.local`/Railway do dono (ver "Notas de execução (T3)") |
-| T4 login (Better Auth, middleware, `requireUser`) | em andamento (implementador despachado em 2026-12-01, sem commit; se a sessão caiu, ver "Se a sessão caiu") | — | 188 | rodar `/security-review` e revisor com foco em segurança; ler as notas "Para a T4" abaixo |
-| T5 tela Rotina | pendente | — | 188 | ler as notas "Para a T5" abaixo |
-| T6 README (preparo + roteiro manual) | pendente | — | 188 | depende do preparo do dono; ler "Para a T6/deploy" |
+| T4 login (Better Auth, middleware, `requireUser`) | feita; revisões independentes: conformidade PASS, qualidade PASS com ajustes (0 bloqueio, 0 maior), segurança APROVA com ajustes (0 crítico/alto); endurecimento aplicado (2026-12-03) | `aa306e2` + `f4b227f` (lançador do Vitest) + `9395691` (endurecimento) | 188 (208 com o endurecimento) | V1, V3, V4, V5 (automática), V7 (com ressalva), V14 e V16 passaram; o Step 11 (login real) espera o preparo do dono. Ver "Notas de execução (T4)" |
+| T5 tela Rotina | pendente | — | 208 + testes da Server Action | ler **todas** as notas "Para a T5" abaixo |
+| T6 README (preparo + roteiro manual) | pendente | — | — | depende do preparo do dono; ler "Para a T6/deploy" |
 
 ## Processo por tarefa (série)
 
@@ -78,10 +78,17 @@ Nada disto bloqueia T1–T3 nem os testes automáticos; bloqueia o login real e 
 3. `BETTER_AUTH_SECRET` (≥ 32 caracteres) e `BETTER_AUTH_URL=http://localhost:3000`.
 4. `.env.local` preenchido (nomes no `.env.local.example`, criado na T1). Nunca commitar.
 5. Aprovar a copy provisória do login e do e-mail quando as vir.
+6. **Decidir antes do deploy público** (achados das revisões da T4; plano, "Riscos" 16 e 17):
+   o limite de 3 links não é atômico (25 pedidos simultâneos mandaram 25 e-mails) e não há
+   teto diário; e, com o banco fora, o token de sessão pode ir para o log do servidor.
 
 ## Ambiente e armadilhas
 
 - `npm`/`npx` **pelo PowerShell** (um hook reescreve comandos do Bash).
+- Testes: use `npm run test`. Com o terminal em `c:\` (minúsculo, comum no VS Code) os
+  `vi.mock` de `@/...` deixam de casar; o `scripts/vitest.mjs` corrige reabrindo o Vitest no
+  caminho canônico. `npx vitest run <arquivo>` direto num terminal `c:` continua falhando nos
+  testes com `vi.mock`.
 - Esta máquina não tem identidade git configurada: use
   `git -c user.name=<nome> -c user.email=<email> commit …`, copiando de
   `git log -1 --format='%an %ae'`. Não altere a config global sem o dono.
@@ -115,6 +122,9 @@ não confie em relatório que não chegou.
 - **V10 (T3): passou** para PGlite e `pg` (ambos atribuíveis a `Database`).
 - **V12 (T3): passou.** `drizzle-kit generate` funciona sem `allowScripts` do esbuild; SQL conferido (FK cascade, UNIQUE, 3 CHECKs, sem RLS, breakpoints).
 - **V9 e V13 (T3): pendentes do preparo do dono** (TLS real via `pg_stat_ssl` e `tsx --env-file` com o `.env.local` verdadeiro). Offline passou: o `--env-file` repassa a flag e, sem variáveis, o script falha antes de conectar.
+- **V1, V3, V4, V14, V16 (T4): passaram.** Ids uuid e sessão apontando para o usuário; e-mail desconhecido recebe link, mas a verificação recusa sem criar usuário nem sessão; 3 links ativos bloqueiam e o `POST /api/auth/sign-in/magic-link` responde 404; o adaptador achou as tabelas sem schema explícito; build sem erro de `pg`.
+- **V5 (T4): passou na parte automática** (criar usuário, link, sessão). A parte real (Railway e e-mail) e o **V15** são o Step 11 da T4.
+- **V7 (T4): passou com ressalva.** O build lista o Middleware, com 2 avisos do `jose` (`CompressionStream`) vindos de `better-auth/cookies`, benignos. Sem cookie, `/rotina` dá 307 para `/login?next=%2Frotina`; `/login` com cookie inválido dá 200 (sem laço). Falta `/rotina` com cookie inválido → 307 (precisa de banco: T5/T6).
 
 ## Notas de execução (T1)
 
@@ -158,6 +168,28 @@ não confie em relatório que não chegou.
 - **Para a T5:** o contrato dos 21 slots vive só em `availabilitySchema`. A Server Action deve chamar `availabilitySchema.parse` antes de `saveAvailability` (com `[]` o Drizzle lança erro cru; 20 slots seriam aceitos e o slot que faltou manteria a linha antiga) e ter teste disso.
 - **Para a T6/deploy:** o cookie só ganha `Secure` e o prefixo `__Secure-` se `BETTER_AUTH_URL` for https.
 - Lacuna conhecida da T2, baixa prioridade: um mutante de `rowsToSlots` que devolve a própria linha ainda passa nos testes do mapping (as linhas do fixture só têm 4 chaves).
+
+## Notas de execução (T4)
+
+- Código igual aos blocos do plano, salvo `scripts/create-user.ts`: imprime a causa do erro,
+  não o `.message` do Drizzle (que traz SQL e parâmetros).
+- Endurecimento pós-revisão: `storeToken: 'hashed'` (o plano o deixava fora; a revisão de
+  segurança mostrou que o log da biblioteca imprime o token quando o banco falha);
+  `safeRedirectPath` recusa `%2F`/`%5C` no caminho; log próprio quando o provedor recusa o
+  e-mail (`[email] envio recusado pelo provedor: <nome>`); testes da Server Action de login,
+  das bordas do guard, da ida e volta com a biblioteca real e da validade de 5 min.
+- Não mudado de propósito (informativo): o matcher do middleware exclui por prefixo (`/login-x`,
+  `/api/authx` escapam do redirecionamento; nada fica exposto, quem protege é `requireUser`);
+  `create-user` aceita um segundo usuário; os testes de integração rodam com `NODE_ENV=test`,
+  que desliga a checagem de origem da biblioteca (a revisão a exercitou à parte).
+- **Para a T5:** (1) no cliente, `await saveRoutine(...)` precisa de `try/catch` com
+  `unstable_rethrow(error)` (de `next/navigation`) antes de mostrar a mensagem de erro: offline
+  a chamada rejeita (sem `catch`, a tela vira a página de erro e perde os ajustes, e o item 6
+  do roteiro da T5 falha), e o redirect de sessão expirada também chega como rejeição (Next
+  15.5.29, `server-action-reducer.js`). O código do plano não tem o `try/catch`. (2) testar a
+  Server Action, no padrão de `tests/app/login/actions.test.ts` (o plano diz "sem teste novo";
+  vale a nota da T3). (3) toda Server Action chama `requireUser()` primeiro: dá para postá-la
+  em qualquer página, inclusive `/login`, que o middleware não cobre.
 
 ## Depois do Perfil de rotina
 
