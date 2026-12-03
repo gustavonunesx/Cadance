@@ -82,6 +82,13 @@ describe('availabilitySchema', () => {
     expect(firstMessage(slots)).toBeNull();
   });
 
+  it.each([
+    { what: 'um texto no lugar da lista', input: 'x' },
+    { what: '21 itens que não são períodos', input: Array(21).fill(null) },
+  ])('recusa $what com mensagem em pt-BR', ({ input }) => {
+    expect(firstMessage(input)).toBe('Rotina inválida.');
+  });
+
   it('recusa menos de 21 períodos', () => {
     expect(firstMessage(zeroWeek().slice(0, 20))).toBe('A rotina precisa ter 21 períodos (7 dias × 3).');
   });

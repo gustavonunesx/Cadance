@@ -28,6 +28,7 @@ vi.mock('@/lib/db', () => ({
 const SAVE_ERROR =
   'Não foi possível salvar agora. Confira sua conexão e tente de novo. O que você ajustou continua na tela.';
 const WRONG_LENGTH = 'A rotina precisa ter 21 períodos (7 dias × 3).';
+const LOG_PREFIX = '[rotina] falha ao gravar a disponibilidade:';
 
 /** Semana com `hours` em todos os períodos (válida até 8 h) e pico na segunda de manhã. */
 function week(hours: number): AvailabilitySlot[] {
@@ -87,8 +88,7 @@ describe('saveRoutine (Server Action da Rotina)', () => {
     ['20 períodos', week(1).slice(1), WRONG_LENGTH],
     ['13 horas num período', [{ ...week(1)[0], hours: 13 }, ...week(1).slice(1)], 'Cada período aceita no máximo 12 horas.'],
     ['dia com 36 horas', week(12), 'Um dia não pode passar de 24 horas.'],
-    // O schema não traduz o erro de "não é lista" (só um POST montado à mão chega aí): a frase não é fixada.
-    ['objeto no lugar da lista', { slots: week(1) }, expect.any(String)],
+    ['objeto no lugar da lista', { slots: week(1) }, 'Rotina inválida.'],
   ])('payload inválido (%s): é recusado na validação, sem tocar no banco', async (_case, payload, message) => {
     await saveAvailability(testDb.db, sessionUserId, week(3));
     const before = await allRows();
@@ -123,7 +123,7 @@ describe('saveRoutine (Server Action da Rotina)', () => {
     expect(await getAvailability(testDb.db, otherUserId)).toEqual(week(3));
   });
 
-  it('falha do banco: devolve a frase da maquete sem lançar, registra a falha e não revalida', async () => {
+  it('banco fora do ar: devolve a frase da maquete sem lançar, registra só o nome do erro e não revalida', async () => {
     const closed = new PGlite();
     await closed.close();
     wiring.db = drizzle({ client: closed, schema });
@@ -131,7 +131,18 @@ describe('saveRoutine (Server Action da Rotina)', () => {
     const result = await saveRoutine(week(1));
 
     expect(result).toEqual({ ok: false, message: SAVE_ERROR });
-    expect(console.error).toHaveBeenCalledWith('[rotina] falha ao gravar a disponibilidade', expect.any(Error));
+    expect(vi.mocked(console.error).mock.calls).toEqual([[LOG_PREFIX, 'Error']]);
     expect(wiring.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('gravação recusada pelo banco: o log traz o nome e o código, nunca a mensagem com a consulta e `params:`', async () => {
+    // Um id de sessão sem usuário viola a chave estrangeira no banco de verdade (o erro embute SQL e parâmetros).
+    wiring.requireUser.mockResolvedValue({ userId: '00000000-0000-4000-8000-000000000000' });
+
+    const result = await saveRoutine(week(1));
+
+    expect(result).toEqual({ ok: false, message: SAVE_ERROR });
+    // A saída inteira é fixada: nada além do prefixo, do nome e do código.
+    expect(vi.mocked(console.error).mock.calls).toEqual([[LOG_PREFIX, 'Error (23503)']]);
   });
 });
