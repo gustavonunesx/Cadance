@@ -51,8 +51,8 @@
 | T2 módulos puros (`availability`, `safeRedirectPath`) | feita; revisão independente: conformidade PASS, qualidade PASS com ajustes (0 bloqueio, 0 maior); endurecimento aplicado | `92ebc0d` + `cbff918` (endurecimento) | 148 (164 com o endurecimento) | +2 testes em `safeRedirectPath` (ramo `catch`, caractere de controle). Endurecimento: `safeRedirectPath` recusa protocolo que não seja http(s), entrada não string e mais de 2048 caracteres; teste do `userId` em `slotsToRows` deixou de ser vazio; teste de `userId` removido pelo Zod; `NaN`/`Infinity` em horas |
 | T3 Drizzle, migration, queries | feita; revisão independente: conformidade PASS, qualidade PASS com ajustes (1 maior + menores corrigidos) | `5c7013a` | 154 (170 com o endurecimento da T2) | V1, V2, V6, V8, V10, V12 passaram; V9 e a metade real do V13 esperam o `.env.local`/Railway do dono (ver "Notas de execução (T3)") |
 | T4 login (Better Auth, middleware, `requireUser`) | feita; revisões independentes: conformidade PASS, qualidade PASS com ajustes (0 bloqueio, 0 maior), segurança APROVA com ajustes (0 crítico/alto); endurecimento aplicado (2026-12-03) | `aa306e2` + `f4b227f` (lançador do Vitest) + `9395691` (endurecimento) | 188 (208 com o endurecimento) | V1, V3, V4, V5 (automática), V7 (com ressalva), V14 e V16 passaram; o Step 11 (login real) espera o preparo do dono. Ver "Notas de execução (T4)" |
-| T5 tela Rotina | pendente | — | 208 + testes da Server Action | ler **todas** as notas "Para a T5" abaixo |
-| T6 README (preparo + roteiro manual) | pendente | — | — | depende do preparo do dono; ler "Para a T6/deploy" |
+| T5 tela Rotina | feita; revisão independente: PASS com ajustes (0 bloqueio, 1 maior corrigido, menores corrigidos) (2026-12-03) | `f3757fa` + `17c3fbc` (correções) | 225 | Step 6 (verificação manual) passou para o roteiro do README. Ver "Notas de execução (T5)" |
+| T6 README (preparo + roteiro manual) | **parcial:** Step 1 (README) e Step 4 (`npm audit`) feitos; Steps 2 e 3 (roteiro e latência) esperam o preparo do dono; Step 5 (`CLAUDE.md`) espera o aval | — | 225 | é o que falta para abrir o PR para a `main` |
 
 ## Processo por tarefa (série)
 
@@ -77,10 +77,14 @@ Nada disto bloqueia T1–T3 nem os testes automáticos; bloqueia o login real e 
    e-mail da própria conta).
 3. `BETTER_AUTH_SECRET` (≥ 32 caracteres) e `BETTER_AUTH_URL=http://localhost:3000`.
 4. `.env.local` preenchido (nomes no `.env.local.example`, criado na T1). Nunca commitar.
-5. Aprovar a copy provisória do login e do e-mail quando as vir.
+5. Aprovar a copy provisória (login, e-mail e tela de erro `src/app/error.tsx`) quando as vir.
 6. **Decidir antes do deploy público** (achados das revisões da T4; plano, "Riscos" 16 e 17):
    o limite de 3 links não é atômico (25 pedidos simultâneos mandaram 25 e-mails) e não há
    teto diário; e, com o banco fora, o token de sessão pode ir para o log do servidor.
+7. Depois do `.env.local`: seguir o roteiro manual do `README.md` (inclui o Step 11 da T4,
+   o Step 6 da T5 e os Steps 2 e 3 da T6).
+8. Aprovar (ou não) a atualização do `CLAUDE.md` (T6, Step 5): Stack, mapa de arquitetura e
+   nomes dos segredos ainda falam em Supabase.
 
 ## Ambiente e armadilhas
 
@@ -190,6 +194,33 @@ não confie em relatório que não chegou.
   Server Action, no padrão de `tests/app/login/actions.test.ts` (o plano diz "sem teste novo";
   vale a nota da T3). (3) toda Server Action chama `requireUser()` primeiro: dá para postá-la
   em qualquer página, inclusive `/login`, que o middleware não cobre.
+
+## Notas de execução (T5)
+
+- Difere do plano: `try/catch` com `unstable_rethrow` isolado em `settleSave.ts` (testado:
+  rede caída, redirect, resposta vazia); teste da Server Action; `messages.ts`; breakpoints
+  `min-[640px]` no lugar de `sm:` e variantes `dark:` (o CSS compilado contrariava a maquete:
+  2 colunas no desktop e estouro entre 640 e 710 px).
+- Correções da revisão: o **middleware** (arquivo da T4) deixa a chamada de Server Action
+  passar sem cookie (antes a sessão expirada mostrava "confira sua conexão" para sempre);
+  contorno de foco sólido; botão que desabilita mantém o foco (`focusableWhenDisabled`, então
+  os desabilitados entram na ordem do Tab); só a faixa transparente do rodapé deixa o toque
+  passar; log do banco só com nome e código do erro; "Rotina inválida." para payload fora do
+  formato; `src/app/error.tsx` em pt-BR (copy provisória).
+- Layout conferido em Chrome headless, com o componente real e a action trocada por stub (1
+  coluna até 639 px, 2 a partir de 640, 7 a partir de 1100; sem rolagem lateral de 320 a 1280).
+  Nunca visto contra o app com banco: login real, persistência, navegação final ao `/login`
+  com a sessão expirada, comparação lado a lado com a maquete e `/rotina` com cookie inválido
+  (resto do V7).
+
+## Notas de execução (T6, parcial)
+
+- `npm audit --omit=dev` (2026-12-03): 11 (2 críticas, 3 altas, 6 moderadas). `vitest`,
+  `tinypool`, `vite`, `@vitest/mocker`, `drizzle-kit` e `esbuild` entram só porque o
+  `better-auth` os declara `peerOptional` (são de desenvolvimento). Da árvore do `next`:
+  `postcss` aninhado (alta; só a 16.x corrige) e `source-map-js` (alta; `npm audit fix`
+  resolve). São ferramentas de build. Nada corrigido (o plano manda só reportar); o dono
+  decide se atualiza o `source-map-js` e quando subir o `vitest` (5.x, major).
 
 ## Depois do Perfil de rotina
 
