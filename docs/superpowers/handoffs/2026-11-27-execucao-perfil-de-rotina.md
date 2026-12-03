@@ -6,6 +6,18 @@
 > sobre o handoff de 2026-11-17. Atualize a tabela "Progresso" no mesmo commit
 > de cada tarefa concluída.
 
+## Onde paramos (2026-12-03, a pedido do dono)
+
+- T1 a T5 feitas e enviadas; T6 parcial. `npm run test` = 225, lint e typecheck verdes.
+  Nada em andamento: sem agente rodando e sem mudança local.
+- **O próximo passo é do dono:** preparar o ambiente pelo `README.md` e seguir o roteiro
+  manual. Não resta tarefa de código deste plano destravada sem isso.
+- **Perguntas sem resposta:** aplicar `npm audit fix` para o `source-map-js`? Aprovar a
+  atualização do `CLAUDE.md` (T6, Step 5)? Decidir os riscos 16 e 17 e a copy provisória.
+- Com o roteiro aprovado: registrar resultados e latência (T6, Steps 2 e 3) e abrir o PR
+  `feat/perfil-de-rotina` → `main`. Sem o ambiente pronto, dá para adiantar o plano de
+  implementação do spec de Atividades (ver "Depois do Perfil de rotina"), se o dono quiser.
+
 ## Estado do repositório
 
 - Branch de trabalho: `feat/perfil-de-rotina` = `main` (`eec15c6`) + specs, handoff
