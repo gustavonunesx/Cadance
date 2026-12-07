@@ -6,17 +6,18 @@
 > sobre o handoff de 2026-11-17. Atualize a tabela "Progresso" no mesmo commit
 > de cada tarefa concluída.
 
-## Onde paramos (2026-12-03, a pedido do dono)
+## Onde paramos (2026-12-07)
 
-- T1 a T5 feitas e enviadas; T6 parcial. `npm run test` = 225, lint e typecheck verdes.
-  Nada em andamento: sem agente rodando e sem mudança local.
-- **O próximo passo é do dono:** preparar o ambiente pelo `README.md` e seguir o roteiro
-  manual. Não resta tarefa de código deste plano destravada sem isso.
-- **Perguntas sem resposta:** aplicar `npm audit fix` para o `source-map-js`? Aprovar a
-  atualização do `CLAUDE.md` (T6, Step 5)? Decidir os riscos 16 e 17 e a copy provisória.
+- T1 a T5 feitas e enviadas; na T6 faltam só os Steps 2 e 3. `npm run test` = 225; lint,
+  typecheck e build verdes.
+- **O próximo passo é do dono** (avisou que fará depois): preparar o ambiente pelo
+  `README.md` e seguir o roteiro manual. Não resta tarefa de código deste plano destravada.
+- **Feito em 2026-12-07, a pedido do dono:** `source-map-js`, `cross-spawn` e `vite`
+  atualizados (só o lock) e `CLAUDE.md` atualizado (T6, Step 5). Em andamento: o plano de
+  implementação de Atividades.
+- **Ainda sem decisão:** riscos 16 e 17 (antes do deploy público) e a copy provisória.
 - Com o roteiro aprovado: registrar resultados e latência (T6, Steps 2 e 3) e abrir o PR
-  `feat/perfil-de-rotina` → `main`. Sem o ambiente pronto, dá para adiantar o plano de
-  implementação do spec de Atividades (ver "Depois do Perfil de rotina"), se o dono quiser.
+  `feat/perfil-de-rotina` → `main`.
 
 ## Estado do repositório
 
@@ -64,7 +65,7 @@
 | T3 Drizzle, migration, queries | feita; revisão independente: conformidade PASS, qualidade PASS com ajustes (1 maior + menores corrigidos) | `5c7013a` | 154 (170 com o endurecimento da T2) | V1, V2, V6, V8, V10, V12 passaram; V9 e a metade real do V13 esperam o `.env.local`/Railway do dono (ver "Notas de execução (T3)") |
 | T4 login (Better Auth, middleware, `requireUser`) | feita; revisões independentes: conformidade PASS, qualidade PASS com ajustes (0 bloqueio, 0 maior), segurança APROVA com ajustes (0 crítico/alto); endurecimento aplicado (2026-12-03) | `aa306e2` + `f4b227f` (lançador do Vitest) + `9395691` (endurecimento) | 188 (208 com o endurecimento) | V1, V3, V4, V5 (automática), V7 (com ressalva), V14 e V16 passaram; o Step 11 (login real) espera o preparo do dono. Ver "Notas de execução (T4)" |
 | T5 tela Rotina | feita; revisão independente: PASS com ajustes (0 bloqueio, 1 maior corrigido, menores corrigidos) (2026-12-03) | `f3757fa` + `17c3fbc` (correções) | 225 | Step 6 (verificação manual) passou para o roteiro do README. Ver "Notas de execução (T5)" |
-| T6 README (preparo + roteiro manual) | **parcial:** Step 1 (README) e Step 4 (`npm audit`) feitos; Steps 2 e 3 (roteiro e latência) esperam o preparo do dono; Step 5 (`CLAUDE.md`) espera o aval | — | 225 | é o que falta para abrir o PR para a `main` |
+| T6 README (preparo + roteiro manual) | **parcial:** Steps 1 (README), 4 (`npm audit`) e 5 (`CLAUDE.md`, aprovado em 2026-12-07) feitos; Steps 2 e 3 (roteiro e latência) esperam o preparo do dono | — | 225 | é o que falta para abrir o PR para a `main` |
 
 ## Processo por tarefa (série)
 
@@ -95,8 +96,6 @@ Nada disto bloqueia T1–T3 nem os testes automáticos; bloqueia o login real e 
    teto diário; e, com o banco fora, o token de sessão pode ir para o log do servidor.
 7. Depois do `.env.local`: seguir o roteiro manual do `README.md` (inclui o Step 11 da T4,
    o Step 6 da T5 e os Steps 2 e 3 da T6).
-8. Aprovar (ou não) a atualização do `CLAUDE.md` (T6, Step 5): Stack, mapa de arquitetura e
-   nomes dos segredos ainda falam em Supabase.
 
 ## Ambiente e armadilhas
 
@@ -115,6 +114,9 @@ Nada disto bloqueia T1–T3 nem os testes automáticos; bloqueia o login real e 
   pode estar sem chave.
 - `npm run dev` suja o `package-lock.json` (patch do SWC): confira com
   `git diff --stat package-lock.json` e restaure se for só ruído.
+- `npm run build` sem `.env.local` compila e falha em "Collecting page data" (o `env.ts`
+  lança). Para só validar o build, defina valores falsos para as 5 variáveis no próprio
+  processo do PowerShell (`$env:DATABASE_URL=…`).
 - Superados por este arquivo: PRD §4/§8, pipeline design §3, parte do STATUS, e
   o "nada de plano, código ou instalação" do handoff de 2026-11-17.
 
@@ -231,8 +233,12 @@ não confie em relatório que não chegou.
   `tinypool`, `vite`, `@vitest/mocker`, `drizzle-kit` e `esbuild` entram só porque o
   `better-auth` os declara `peerOptional` (são de desenvolvimento). Da árvore do `next`:
   `postcss` aninhado (alta; só a 16.x corrige) e `source-map-js` (alta; `npm audit fix`
-  resolve). São ferramentas de build. Nada corrigido (o plano manda só reportar); o dono
-  decide se atualiza o `source-map-js` e quando subir o `vitest` (5.x, major).
+  resolve). São ferramentas de build. Nada corrigido naquele dia (o plano manda só reportar).
+- 2026-12-07, com o aval do dono: `npm update source-map-js cross-spawn vite` (só o lock; a
+  árvore completa foi de 18 para 15 alertas). De fora de propósito: `minimatch` e
+  `@typescript-eslint/*` (moderados, só do lint; as versões corrigidas tinham sido publicadas
+  no mesmo dia — rever em alguns dias com `npm audit fix --dry-run`) e o que exige major
+  (`vitest` 5, `next` 16, `drizzle-kit`).
 
 ## Depois do Perfil de rotina
 

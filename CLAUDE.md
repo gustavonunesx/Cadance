@@ -111,8 +111,8 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
 ## Architecture map
 <!-- AI-ENRICH: analyze file tree and key source dirs, describe module responsibilities and relationships, replace this section -->
 
-> **Built so far:** Next.js scaffold (`src/app` placeholder), `src/lib/scheduler/`,
-> `tests/lib/scheduler/`. **In progress:** Perfil de rotina (see "Current state").
+> **Built so far:** `src/lib/scheduler/` and Perfil de rotina (magic-link login + `rotina`
+> screen; not yet exercised against a real DB — see "Current state").
 > Everything else below is still planned.
 
 - `src/app/` — App Router, one folder per PRD screen: `hoje` (main), `cronograma`,
@@ -125,7 +125,12 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
 - `src/lib/ai/` — Claude API, estimation only, Zod-validated (`estimated_minutes`,
   `difficulty`, `needs_clarification`). Never schedules. Scope is redefined by the
   Atividades spec (proposes steps + estimate + confidence, the owner approves) — not built yet.
-- `src/lib/db/` — Railway Postgres client + queries. Server-side only (no browser access to the DB).
+- `src/lib/db/` — Drizzle schema + Railway Postgres client (migrations in `drizzle/`).
+  Server-side only (no browser access to the DB).
+- `src/lib/auth/` — Better Auth (magic link). `requireUser()` gates pages and every Server
+  Action (also `src/middleware.ts`).
+- `src/lib/availability/` — weekly routine: Zod schema, mapping, queries filtered by `userId`.
+- `src/lib/email/` — Resend (magic-link e-mail).
 - `src/components/` — reusable UI; shadcn primitives stay in `components/ui/`.
 - `src/types/` — shared TypeScript types.
 - `tests/` — Vitest, mirroring `src/`.
@@ -183,7 +188,7 @@ Specs, read before implementing:
 - Never commit secrets; keep them in gitignored env files (`.env`/`.env.local`) — `.claude/settings.local.json` is only for MCP-server credentials referenced by `.mcp.json`.
 - Fix every compilation/syntax/lint error found during a session — regardless of whether you edited the file. Never leave the build broken or label errors "pre-existing, not related".
 - When performing a code review (user requests it or a workflow triggers it), always use `code-reviewer`. (`security-reviewer` and the `uncle-bob-craft` skill are not installed in this project — install the `agents` / `skills` groups via `/aia-harness:init` to use them.)
-- Environment secrets (`DATABASE_URL`, `ANTHROPIC_API_KEY`) live in `.env.local` only. Both are server-side only — never expose either to the client (no `NEXT_PUBLIC_` prefix).
+- Environment secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `ANTHROPIC_API_KEY`) live in `.env.local` only. All are server-side only — never expose any of them to the client (no `NEXT_PUBLIC_` prefix).
 
 @.claude/memory/INSTRUCTIONS.md
 @.claude/memory/MEMORY.md
