@@ -13,7 +13,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { error, next } = await searchParams;
   const nextPath = typeof next === 'string' ? next : null;
 
-  const session = await auth.api.getSession({ headers: await headers() });
+  // `disableRefresh`: como em `requireUser`, uma renderização não pode gastar a renovação da sessão.
+  const session = await auth.api.getSession({ headers: await headers(), query: { disableRefresh: true } });
   if (session) redirect(safeRedirectPath(nextPath, env.BETTER_AUTH_URL));
 
   return (
