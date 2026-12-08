@@ -6,15 +6,13 @@
 > sobre o handoff de 2026-11-17. Atualize a tabela "Progresso" no mesmo commit
 > de cada tarefa concluída.
 
-## Onde paramos (2026-12-07)
+## Onde paramos (2026-12-08)
 
-- T1 a T5 feitas e enviadas; na T6 faltam só os Steps 2 e 3. `npm run test` = 225; lint,
-  typecheck e build verdes.
+- T1 a T5 feitas e enviadas; na T6 faltam só os Steps 2 e 3. A branch inteira foi revisada e
+  os achados corrigidos. `npm run test` = 233; lint, typecheck e build verdes.
 - **O próximo passo é do dono** (avisou que fará depois): preparar o ambiente pelo
-  `README.md` e seguir o roteiro manual. Não resta tarefa de código deste plano destravada.
-- **Feito em 2026-12-07, a pedido do dono:** `source-map-js`, `cross-spawn` e `vite`
-  atualizados (só o lock) e `CLAUDE.md` atualizado (T6, Step 5). Em andamento: o plano de
-  implementação de Atividades.
+  `README.md` e seguir o roteiro manual, **nesta branch** (`feat/perfil-de-rotina`).
+- **Atividades** anda em separado, na branch `feat/atividades`, empilhada sobre esta.
 - **Ainda sem decisão:** riscos 16 e 17 (antes do deploy público) e a copy provisória.
 - Com o roteiro aprovado: registrar resultados e latência (T6, Steps 2 e 3) e abrir o PR
   `feat/perfil-de-rotina` → `main`.
@@ -66,6 +64,7 @@
 | T4 login (Better Auth, middleware, `requireUser`) | feita; revisões independentes: conformidade PASS, qualidade PASS com ajustes (0 bloqueio, 0 maior), segurança APROVA com ajustes (0 crítico/alto); endurecimento aplicado (2026-12-03) | `aa306e2` + `f4b227f` (lançador do Vitest) + `9395691` (endurecimento) | 188 (208 com o endurecimento) | V1, V3, V4, V5 (automática), V7 (com ressalva), V14 e V16 passaram; o Step 11 (login real) espera o preparo do dono. Ver "Notas de execução (T4)" |
 | T5 tela Rotina | feita; revisão independente: PASS com ajustes (0 bloqueio, 1 maior corrigido, menores corrigidos) (2026-12-03) | `f3757fa` + `17c3fbc` (correções) | 225 | Step 6 (verificação manual) passou para o roteiro do README. Ver "Notas de execução (T5)" |
 | T6 README (preparo + roteiro manual) | **parcial:** Steps 1 (README), 4 (`npm audit`) e 5 (`CLAUDE.md`, aprovado em 2026-12-07) feitos; Steps 2 e 3 (roteiro e latência) esperam o preparo do dono | — | 225 | é o que falta para abrir o PR para a `main` |
+| Revisão da branch inteira (antes do PR) | feita; achados corrigidos (2026-12-08) | `3604901` + `8c7ffc7` | 233 | ver "Revisão da branch inteira" |
 
 ## Processo por tarefa (série)
 
@@ -239,6 +238,22 @@ não confie em relatório que não chegou.
   `@typescript-eslint/*` (moderados, só do lint; as versões corrigidas tinham sido publicadas
   no mesmo dia — rever em alguns dias com `npm audit fix --dry-run`) e o que exige major
   (`vitest` 5, `next` 16, `drizzle-kit`).
+
+## Revisão da branch inteira (2026-12-08)
+
+Revisor independente sobre `main...HEAD`: sem bloqueio de segurança. Corrigido em `3604901` e
+`8c7ffc7`:
+
+- A sessão não se renovava no navegador: a renderização gravava a renovação do dia só no banco
+  e o cookie venceria em 7 dias, mesmo com uso diário. Agora o servidor lê com
+  `disableRefresh: true` e o `SessionRefresh` (layout raiz) renova por `/api/auth/get-session`,
+  ao carregar e quando a aba volta. **Toda leitura de sessão no servidor usa
+  `disableRefresh: true`** (memória do projeto).
+- O log do login e o `db:migrate` passam a mostrar o código do erro do banco.
+- README: o que fazer se o link não chegar, passos do roteiro que não funcionavam e um passo
+  novo para conferir a renovação (só se vê com banco real, no dia seguinte).
+- Node mínimo 22.13.
+- Com o banco fora, a chamada do `SessionRefresh` soma uma linha com o token ao log (risco 17).
 
 ## Depois do Perfil de rotina
 
