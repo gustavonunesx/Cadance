@@ -144,4 +144,16 @@ describe('requestLoginLink (única Server Action pública)', () => {
     expect(mails).toEqual([]);
     expect(printed).toEqual(['[login] falha ao pedir o link: Error']);
   });
+
+  it('erro do banco com código (sem as migrations): o log traz o código, sem a consulta nem os parâmetros', async () => {
+    const empty = new PGlite();
+    wiring.db = drizzle({ client: empty, schema });
+
+    const result = await requestLoginLink(IDLE, form(OWNER));
+
+    expect(result).toEqual(SENT);
+    expect(mails).toEqual([]);
+    expect(printed).toEqual(['[login] falha ao pedir o link: Error (42P01)']);
+    await empty.close();
+  });
 });

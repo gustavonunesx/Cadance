@@ -8,7 +8,11 @@ let step = 'verificar a conexão e o TLS';
 /** O Drizzle embrulha o erro do driver: a `message` dele traz o SQL e os parâmetros; o motivo real fica em `cause`. */
 function reasonOf(error: unknown): unknown {
   if (!(error instanceof Error)) return error;
-  return error.cause instanceof Error ? error.cause.message : error.message;
+  const reason = error.cause instanceof Error ? error.cause : error;
+  // Com o banco inacessível o motivo é um AggregateError de mensagem vazia (sem `cause` no `pool.query` direto): quem
+  // informa é o código (ECONNREFUSED).
+  if (reason.message) return reason.message;
+  return 'code' in reason && typeof reason.code === 'string' ? reason.code : reason.name;
 }
 
 async function main(): Promise<void> {
