@@ -22,7 +22,7 @@ commita por tarefa e envia. Revisão independente por onda (um revisor, veredito
 
 | Tarefa | Estado | Commit | Testes ao fim | Observações |
 | --- | --- | --- | --- | --- |
-| T1 domínio puro + SDK | pendente | | | |
+| T1 domínio puro + SDK | feita (2026-12-10) | `e3e507e` | 250 | V8 ok. `optionalText` exportado de `activities/schema.ts` para o `note` da T5; mensagens pt-BR extras como copy provisória |
 | T2 proposta da IA | pendente | | | |
 | T3 planejamento puro | pendente | | | |
 | T4 banco | pendente | | | |
