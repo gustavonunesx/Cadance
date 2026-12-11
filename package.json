@@ -20,6 +20,7 @@
     "create-user": "tsx --env-file=.env.local scripts/create-user.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0",
     "@base-ui/react": "^1.9.0",
     "@better-auth/drizzle-adapter": "1.7.28",
     "better-auth": "1.7.28",
