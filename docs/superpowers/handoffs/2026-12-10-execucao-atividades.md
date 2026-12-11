@@ -23,9 +23,9 @@ commita por tarefa e envia. Revisão independente por onda (um revisor, veredito
 | Tarefa | Estado | Commit | Testes ao fim | Observações |
 | --- | --- | --- | --- | --- |
 | T1 domínio puro + SDK | feita (2026-12-10) | `e3e507e` | 250 | V8 ok. `optionalText` exportado de `activities/schema.ts` para o `note` da T5; mensagens pt-BR extras como copy provisória |
-| T2 proposta da IA | pendente | | | |
-| T3 planejamento puro | pendente | | | |
-| T4 banco | pendente | | | |
+| T2 proposta da IA | feita; revisão em andamento | `8a4d90f` | 306 | V1, V2 ok. V3 (chamada real) é do ambiente do dono: `npm run ai:try`. Título de etapa > 200 caracteres passa na validação (corrigir) |
+| T3 planejamento puro | feita; revisão em andamento | `3a01f4d` | 306 | V9 ok. Etapa desaprovada com tempo registrado entra em "aguardam aprovação" (corrigir) |
+| T4 banco | feita; revisão em andamento | `b3a0bd3` | 306 | V4–V7 ok no PGlite. `saveActivityPlan` também trava as etapas (corrida com registro). A tela valida o `[id]` com `z.uuid()`. V10 (Railway) é do dono |
 | T5 registro de execução | pendente | | | |
 | T6 lista e cadastro | pendente | | | |
 | T7 revisão e aprovação | pendente | | | |
