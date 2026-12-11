@@ -20,6 +20,14 @@ Node 22.13 ou mais novo.
 - No modo de teste do Resend (sem domínio verificado), crie o usuário (passo 6) com o e-mail da própria conta do Resend.
 - Mantenha o app na porta 3000: o link sempre aponta para `BETTER_AUTH_URL`. Com a porta ocupada, o `npm run dev` avisa e sobe em outra.
 
+## Preparação do ambiente (Atividades)
+
+Depois do preparo acima:
+
+1. **Chave da Claude API (opcional para começar).** No Console da Anthropic, crie uma chave e ponha em `ANTHROPIC_API_KEY` no `.env.local`. A API é cobrada à parte da assinatura do Claude. Sem a chave o app funciona: a atividade nasce com uma etapa sinalizada, que você divide e estima na mão.
+2. **Migrations.** `npm install` e `npm run db:migrate` aplicam as tabelas novas.
+3. **Testar a IA sem banco.** `npm run ai:try '--' "Aprender arquitetura de software" "Quero entender os padrões principais"` imprime a proposta. Anote o tempo de resposta.
+
 ## Comandos
 
 - `npm run dev`, `npm run build`
@@ -33,7 +41,7 @@ No PowerShell, para passar uma opção ao script, ponha o `--` entre aspas: `npm
 
 Entrada e acesso:
 
-Depois do primeiro login, `/login` leva direto à `/rotina` e não há botão Sair. Para pedir outro link ou testar sem sessão, use uma janela anônima nova (para entrar por ela, copie o link do e-mail e cole ali).
+Depois do primeiro login, `/login` leva direto ao Hoje (`/hoje`) e não há botão Sair. Para pedir outro link ou testar sem sessão, use uma janela anônima nova (para entrar por ela, copie o link do e-mail e cole ali).
 
 - [ ] Entrar pelo link do e-mail (o link só funciona uma vez e vale 5 minutos).
 - [ ] Em janela anônima, pedir o link com um e-mail que não existe: a mesma frase aparece e nada chega.
@@ -59,3 +67,19 @@ Tela Rotina:
 Desempenho (o banco fica nos EUA):
 
 - [ ] Medir no DevTools (*Network*, cache desativado), 5 vezes cada: o carregamento de `/rotina` (espera pela resposta e total) e o `POST` de salvar. Anotar mediana e pior caso.
+
+## Roteiro manual das Atividades
+
+Com a rotina preenchida (os períodos com horas) e logado:
+
+- [ ] Cadastrar "Aprender arquitetura de software" com uma descrição: chega a proposta, com justificativa e confiança por etapa.
+- [ ] Apertar Enter (ou "Ir", no celular) num campo da revisão: nada é salvo; só o botão "Aprovar plano" salva.
+- [ ] Aprovar com uma etapa marcada sem estimativa: aparece o erro; estimar e aprovar: as etapas surgem no Hoje (ou no dia certo da semana).
+- [ ] Sem a chave (apagar a linha e reiniciar o `dev`): o cadastro funciona, com uma etapa sinalizada e o aviso da IA.
+- [ ] Atividade com prazo apertado: o alerta de inviabilidade aparece no topo do Hoje, com as saídas, e não some.
+- [ ] Pausar a atividade: some do Hoje; retomar: volta.
+- [ ] Registrar uma sessão parcial pelo cronômetro e outra sem cronômetro: o tempo soma na revisão. Tocar duas vezes rápido em "Registrar": um registro só.
+- [ ] Registrar tempo igual à estimativa sem marcar "Concluí": a etapa sai do Hoje; "Concluir etapa" na tela da atividade a fecha e o alerta some.
+- [ ] Depois das 21 h, o Hoje continua mostrando a data de hoje.
+- [ ] Com um segundo usuário (`npm run create-user`) em outro navegador, `/atividades/<id de uma atividade do primeiro>` mostra "página não encontrada".
+- [ ] Medir 5 cadastros com IA (tempo até a tela de revisão): mediana e pior caso.
