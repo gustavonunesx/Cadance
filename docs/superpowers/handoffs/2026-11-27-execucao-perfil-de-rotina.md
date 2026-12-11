@@ -6,12 +6,15 @@
 > sobre o handoff de 2026-11-17. Atualize a tabela "Progresso" no mesmo commit
 > de cada tarefa concluída.
 
-## Onde paramos (2026-12-08)
+## Onde paramos (2026-12-11)
 
 - T1 a T5 feitas e enviadas; na T6 faltam só os Steps 2 e 3. A branch inteira foi revisada e
   os achados corrigidos. `npm run test` = 233; lint, typecheck e build verdes.
-- **O próximo passo é do dono** (avisou que fará depois): preparar o ambiente pelo
-  `README.md` e seguir o roteiro manual, **nesta branch** (`feat/perfil-de-rotina`).
+- **Ambiente pronto:** `.env.local` preenchido pelo dono; `db:migrate` aplicado (TLS 1.3;
+  V9 e V13 ok); usuário do dono criado (**não rodar `create-user` de novo**); contra o banco
+  real, os redirecionamentos sem cookie e com cookie inválido conferem (resto do V7).
+- **O próximo passo é do dono:** entrar pelo link do e-mail e seguir o roteiro manual do
+  `README.md`, **nesta branch** (`feat/perfil-de-rotina`).
 - **Atividades:** implementada e revisada em 2026-12-11 (tarefas 1–9, com os defaults de
   P1–P16 do [plano](../plans/2026-12-07-atividades-e-planejamento-ia.md)) na branch
   `feat/atividades`, numa worktree ao lado desta pasta (`..\Cadance-atividades`). Falta o que
