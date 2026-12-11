@@ -14,8 +14,10 @@
   `README.md` e seguir o roteiro manual, **nesta branch** (`feat/perfil-de-rotina`).
 - **Atividades:** plano escrito em 2026-12-10
   ([plano](../plans/2026-12-07-atividades-e-planejamento-ia.md), 10 tarefas; P1–P16 esperam
-  o dono). Implementação **não começou**; vai na branch `feat/atividades`, a criar a partir
-  desta.
+  o dono). Implementação **em andamento** (aval do dono em 2026-12-10, com os defaults) na
+  branch `feat/atividades`, numa worktree ao lado desta pasta (`..\Cadance-atividades`), para
+  não misturar com o teste do dono. Progresso: `docs/superpowers/handoffs/2026-12-10-execucao-atividades.md`
+  **naquela** branch.
 - **Ainda sem decisão:** riscos 16 e 17 (antes do deploy público) e a copy provisória.
 - Com o roteiro aprovado: registrar resultados e latência (T6, Steps 2 e 3) e abrir o PR
   `feat/perfil-de-rotina` → `main`.
