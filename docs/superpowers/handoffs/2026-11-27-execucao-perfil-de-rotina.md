@@ -12,12 +12,11 @@
   os achados corrigidos. `npm run test` = 233; lint, typecheck e build verdes.
 - **O próximo passo é do dono** (avisou que fará depois): preparar o ambiente pelo
   `README.md` e seguir o roteiro manual, **nesta branch** (`feat/perfil-de-rotina`).
-- **Atividades:** plano escrito em 2026-12-10
-  ([plano](../plans/2026-12-07-atividades-e-planejamento-ia.md), 10 tarefas; P1–P16 esperam
-  o dono). Implementação **em andamento** (aval do dono em 2026-12-10, com os defaults) na
-  branch `feat/atividades`, numa worktree ao lado desta pasta (`..\Cadance-atividades`), para
-  não misturar com o teste do dono. Progresso: `docs/superpowers/handoffs/2026-12-10-execucao-atividades.md`
-  **naquela** branch.
+- **Atividades:** implementada e revisada em 2026-12-11 (tarefas 1–9, com os defaults de
+  P1–P16 do [plano](../plans/2026-12-07-atividades-e-planejamento-ia.md)) na branch
+  `feat/atividades`, numa worktree ao lado desta pasta (`..\Cadance-atividades`). Falta o que
+  depende do dono; ver `docs/superpowers/handoffs/2026-12-10-execucao-atividades.md`
+  **naquela** branch. O PR dela vem depois do desta.
 - **Ainda sem decisão:** riscos 16 e 17 (antes do deploy público) e a copy provisória.
 - Com o roteiro aprovado: registrar resultados e latência (T6, Steps 2 e 3) e abrir o PR
   `feat/perfil-de-rotina` → `main`.
