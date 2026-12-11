@@ -37,6 +37,14 @@ describe('describeAlert', () => {
     );
   });
 
+  it('inviabilidade sem data para esticar: o alerta continua, com as outras duas saídas', () => {
+    expect(describeAlert(infeasible({ stretchDeadlineTo: null }))).toEqual({
+      tone: 'critico',
+      text: '“Projeto X” não fecha no prazo: faltam 1h52. Saídas: somar 1h52 por dia ou cortar 1h52 do escopo.',
+      href: ACTIVITY_HREF,
+    });
+  });
+
   it('etapa que passou do estimado: pede para reestimar ou concluir', () => {
     const alert: RiskAlert = {
       kind: 'passou_do_estimado',

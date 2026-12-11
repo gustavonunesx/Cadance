@@ -16,12 +16,15 @@ const ACTIVITIES_PATH = '/atividades';
 /** O texto, o tom e o destino de cada alerta. Sem `default`: um `kind` novo não compila até ganhar o dele. */
 export function describeAlert(alert: RiskAlert): AlertCopy {
   switch (alert.kind) {
-    case 'inviavel':
+    case 'inviavel': {
+      const stretch =
+        alert.stretchDeadlineTo === null ? '' : `estender o prazo até ${formatDayMonth(alert.stretchDeadlineTo)}, `;
       return {
         tone: 'critico',
-        text: `“${alert.activityTitle}” não fecha no prazo: faltam ${formatDuration(alert.deficitMinutes)}. Saídas: estender o prazo até ${formatDayMonth(alert.stretchDeadlineTo)}, somar ${formatDuration(alert.addMinutesPerDay)} por dia ou cortar ${formatDuration(alert.cutScopeMinutes)} do escopo.`,
+        text: `“${alert.activityTitle}” não fecha no prazo: faltam ${formatDuration(alert.deficitMinutes)}. Saídas: ${stretch}somar ${formatDuration(alert.addMinutesPerDay)} por dia ou cortar ${formatDuration(alert.cutScopeMinutes)} do escopo.`,
         href: `${ACTIVITIES_PATH}/${alert.activityId}`,
       };
+    }
     case 'passou_do_estimado':
       return {
         tone: 'atencao',

@@ -6,6 +6,12 @@ import type { EXECUTION_REASONS, executionLogSchema } from '@/lib/execution/sche
 
 export type ExecutionReason = (typeof EXECUTION_REASONS)[number];
 
+// COPY PROVISÓRIA — confirmar com o dono (P16).
+/** Fechar e reabrir o registro gera outra chave de sessão (P7) e somaria de novo. */
+export const RETRY_HINT = 'Toque em Registrar de novo, sem fechar este formulário: reenviar não conta duas vezes.';
+/** O envio ficou sem resposta: a sessão pode ou não ter sido gravada. */
+export const UNANSWERED_MESSAGE = `Não veio a confirmação do registro. Confira sua conexão. ${RETRY_HINT}`;
+
 /** `mm:ss`; passando de uma hora, os minutos continuam contando. */
 export function formatClock(elapsedMs: number): string {
   const seconds = Math.floor(elapsedMs / 1000);

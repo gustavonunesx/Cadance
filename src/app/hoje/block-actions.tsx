@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { formatDuration } from '@/lib/availability/format';
 import { formatClock, toSessionMinutes } from './record-draft';
 import { BUTTON_CLASS, RecordForm } from './record-form';
+import { useSessionNotice } from './session-notice';
 
 // LAYOUT PROVISÓRIO e COPY PROVISÓRIA — confirmar com o dono (P16). O desenho do cronômetro também é provisório
 // (SPEC-ATV §4).
@@ -67,9 +68,11 @@ export function BlockActions({ stepId, stepTitle, blockMinutes }: BlockActionsPr
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   /** Os botões voltam depois de um registro fechado: o foco volta para o primeiro. */
   const [hasClosedRecord, setHasClosedRecord] = useState(false);
+  const showNotice = useSessionNotice();
 
   function openRecord(minutes: number, completed: boolean) {
     setSavedMessage(null);
+    showNotice(null);
     setRecord({ minutes, completed });
   }
 
@@ -83,6 +86,13 @@ export function BlockActions({ stepId, stepTitle, blockMinutes }: BlockActionsPr
     closeRecord();
     // O bloco pode continuar igual depois de uma sessão parcial: sem aviso, a pessoa registraria de novo.
     setSavedMessage(`Sessão registrada: ${formatDuration(sessionMinutes)}.`);
+  }
+
+  /** A sessão já está no banco: este formulário não salva mais nada e o tempo do cronômetro já foi contado. */
+  function handleAlreadyRecorded(message: string) {
+    stopwatch.reset();
+    closeRecord();
+    showNotice(`“${stepTitle}”: ${message}`);
   }
 
   return (
@@ -146,6 +156,7 @@ export function BlockActions({ stepId, stepTitle, blockMinutes }: BlockActionsPr
           initialCompleted={record.completed}
           onCancel={closeRecord}
           onSaved={handleSaved}
+          onAlreadyRecorded={handleAlreadyRecorded}
         />
       )}
       <p role="status" className={savedMessage === null ? 'sr-only' : 'text-sm text-success'}>

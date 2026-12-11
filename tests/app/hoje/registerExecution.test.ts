@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { redirect } from 'next/navigation';
 import { registerExecution } from '@/app/hoje/actions';
-import { formatClock, toLogPayload, toSessionMinutes } from '@/app/hoje/record-draft';
+import { formatClock, toLogPayload, toSessionMinutes, UNANSWERED_MESSAGE } from '@/app/hoje/record-draft';
 import * as schema from '@/lib/db/schema';
 import { seedActivity, seedStep } from '../../helpers/activityFixtures';
 import { createTestDb, seedUser } from '../../helpers/testDb';
@@ -29,7 +29,9 @@ vi.mock('@/lib/db', () => ({
 const NOT_FOUND = 'Etapa não encontrada.';
 const NOT_APPROVED = 'Esta etapa ainda não foi aprovada.';
 const ALREADY_DONE = 'Esta etapa já foi concluída.';
-const SAVE_ERROR = 'Não foi possível registrar agora. Tente de novo.';
+const RETRY_HINT = 'Toque em Registrar de novo, sem fechar este formulário: reenviar não conta duas vezes.';
+const SAVE_ERROR = `Não foi possível registrar agora. ${RETRY_HINT}`;
+const ALREADY_RECORDED = 'Esta sessão já tinha sido registrada com 30 min. As alterações não foram salvas.';
 const INVALID_MINUTES = 'Informe de 1 a 480 minutos.';
 const LOG_PREFIX = '[hoje] falha ao registrar a execução:';
 const REVALIDATED = [['/hoje'], ['/atividades']];
@@ -145,6 +147,25 @@ describe('registerExecution (Server Action do Hoje)', () => {
     expect(await readStep()).toMatchObject({ actualMinutes: 30 });
   });
 
+  // A primeira resposta se perdeu; a pessoa mexe no formulário ainda aberto e reenvia com a mesma chave.
+  it.each([
+    ['trocando os minutos', false, { sessionMinutes: 45 }],
+    ['marcando "Concluí"', false, { completed: true }],
+    ['trocando os minutos de uma sessão que concluiu a etapa', true, { sessionMinutes: 45 }],
+  ])('reenvio %s: avisa que valem os 30 min gravados e redesenha o Hoje', async (_case, completed, changes) => {
+    const session = payload({ completed });
+    await registerExecution(session);
+    const stored = await readStep();
+    wiring.revalidatePath.mockReset();
+
+    const result = await registerExecution({ ...session, ...changes });
+
+    expect(result).toEqual({ ok: false, message: ALREADY_RECORDED, alreadyRecorded: true });
+    expect(await readLogs()).toMatchObject([{ actualMinutes: 30 }]);
+    expect(await readStep()).toEqual(stored);
+    expect(wiring.revalidatePath.mock.calls).toEqual(REVALIDATED);
+  });
+
   it('duas chamadas ao mesmo tempo com a mesma sessão (toque duplo): um registro só', async () => {
     const session = payload();
 
@@ -230,6 +251,10 @@ describe('cronômetro e registro (o que a tela manda)', () => {
     [600 * 60_000, 600], // esquecido ligado: não é cortado em silêncio; o schema pede para corrigir
   ])('%i ms de cronômetro sugerem %i min', (elapsedMs, minutes) => {
     expect(toSessionMinutes(elapsedMs)).toBe(minutes);
+  });
+
+  it('sem resposta do servidor, a mensagem manda reenviar sem fechar o formulário', () => {
+    expect(UNANSWERED_MESSAGE).toBe(`Não veio a confirmação do registro. Confira sua conexão. ${RETRY_HINT}`);
   });
 
   it('sem motivo e com a nota em branco vão os dois nulos, e os minutos como número', () => {

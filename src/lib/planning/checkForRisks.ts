@@ -1,4 +1,5 @@
 import type { SchedulerResult } from '@/lib/scheduler';
+import { isAwaitingApproval } from '@/lib/activities/mapping';
 import type { ActivityWithSteps } from '@/lib/activities/types';
 import { dateInTimeZone } from '@/lib/dates';
 import { indexStepsById } from './buildSchedulerInput';
@@ -16,7 +17,8 @@ export type RiskAlert =
       activityId: string;
       activityTitle: string;
       deficitMinutes: number;
-      stretchDeadlineTo: string;
+      /** `null`: a data que o scheduler sugere não passa do prazo atual, então esticar não é saída. */
+      stretchDeadlineTo: string | null;
       addMinutesPerDay: number;
       cutScopeMinutes: number;
     }
@@ -52,17 +54,22 @@ export interface RiskInput {
 export const LARGE_DIVERGENCE_RATIO = 1.5;
 
 function infeasibleAlerts(result: SchedulerResult, activities: readonly ActivityWithSteps[]): RiskAlert[] {
-  const titles = new Map(activities.map((activity) => [activity.id, activity.title]));
-  return result.infeasibleProjects.map(({ projectId, deficitMinutes, options }): RiskAlert => ({
-    kind: 'inviavel',
-    activityId: projectId,
-    // O resultado sai destas mesmas atividades; o '' só existe para o alerta nunca sumir.
-    activityTitle: titles.get(projectId) ?? '',
-    deficitMinutes,
-    stretchDeadlineTo: options.esticarPrazoAte,
-    addMinutesPerDay: options.adicionarMinutosPorDia,
-    cutScopeMinutes: options.cortarEscopoMinutos,
-  }));
+  const byId = new Map(activities.map((activity) => [activity.id, activity]));
+  return result.infeasibleProjects.map(({ projectId, deficitMinutes, options }): RiskAlert => {
+    // O resultado sai destas mesmas atividades; os `??` só existem para o alerta nunca sumir.
+    const activity = byId.get(projectId);
+    const deadline = activity?.deadline ?? null;
+    const { esticarPrazoAte } = options;
+    return {
+      kind: 'inviavel',
+      activityId: projectId,
+      activityTitle: activity?.title ?? '',
+      deficitMinutes,
+      stretchDeadlineTo: deadline !== null && esticarPrazoAte <= deadline ? null : esticarPrazoAte,
+      addMinutesPerDay: options.adicionarMinutosPorDia,
+      cutScopeMinutes: options.cortarEscopoMinutos,
+    };
+  });
 }
 
 /** Etapa aprovada, não concluída, com o tempo real no estimado ou acima dele. */
@@ -109,14 +116,9 @@ function divergenceAlerts(
   });
 }
 
-/**
- * O que ficou fora do cronograma por falta de aprovação (P15). Desaprovada com tempo registrado não conta: é como o
- * dono tira do cronograma uma etapa que não pode apagar (P14).
- */
+/** O que ficou fora do cronograma por falta de aprovação (P15). */
 function pendingApprovalAlerts(activeActivities: readonly ActivityWithSteps[]): RiskAlert[] {
-  const pendingSteps = activeActivities
-    .flatMap((activity) => activity.steps)
-    .filter((step) => step.approvedAt === null && step.actualMinutes === 0).length;
+  const pendingSteps = activeActivities.flatMap((activity) => activity.steps).filter(isAwaitingApproval).length;
   return pendingSteps === 0 ? [] : [{ kind: 'aguardando_aprovacao', pendingSteps }];
 }
 

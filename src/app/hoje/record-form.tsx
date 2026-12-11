@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { SubmitEvent } from 'react';
-import { ACTION_ERROR_MESSAGE, settleAction } from '@/app/settleAction';
-import type { ActionResult } from '@/app/settleAction';
+import { settleAction } from '@/app/settleAction';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EXECUTION_REASONS, executionLogSchema } from '@/lib/execution/schema';
 import { cn } from '@/lib/utils';
 import { registerExecution } from './actions';
-import { toLogPayload } from './record-draft';
+import type { RegisterResult } from './actions';
+import { toLogPayload, UNANSWERED_MESSAGE } from './record-draft';
 import type { ExecutionReason, RecordDraft } from './record-draft';
 
 // LAYOUT PROVISÓRIO e COPY PROVISÓRIA — confirmar com o dono (P16).
@@ -19,7 +19,7 @@ const REASON_LABELS: Record<ExecutionReason, string> = {
   mudanca_prioridade: 'Mudou a prioridade',
   outro: 'Outro',
 };
-const FAILURE: ActionResult = { ok: false, message: ACTION_ERROR_MESSAGE };
+const FAILURE: RegisterResult = { ok: false, message: UNANSWERED_MESSAGE };
 
 const LABEL_CLASS = 'text-sm text-muted-foreground';
 const FOCUS_OUTLINE_CLASS =
@@ -35,9 +35,18 @@ interface RecordFormProps {
   initialCompleted: boolean;
   onCancel: () => void;
   onSaved: (sessionMinutes: number) => void;
+  /** A sessão já estava gravada com outros valores. */
+  onAlreadyRecorded: (message: string) => void;
 }
 
-export function RecordForm({ stepId, initialMinutes, initialCompleted, onCancel, onSaved }: RecordFormProps) {
+export function RecordForm({
+  stepId,
+  initialMinutes,
+  initialCompleted,
+  onCancel,
+  onSaved,
+  onAlreadyRecorded,
+}: RecordFormProps) {
   // P7: uma chave por abertura. Reenviar este formulário (toque duplo, resposta perdida) não soma de novo.
   const [sessionKey] = useState(() => crypto.randomUUID());
   const [draft, setDraft] = useState<RecordDraft>({
@@ -77,6 +86,7 @@ export function RecordForm({ stepId, initialMinutes, initialCompleted, onCancel,
     startSaving(async () => {
       const result = await settleAction(() => registerExecution(payload), FAILURE);
       if (result.ok) onSaved(parsed.data.sessionMinutes);
+      else if ('alreadyRecorded' in result) onAlreadyRecorded(result.message);
       else setErrorMessage(result.message);
     });
   }

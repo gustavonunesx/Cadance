@@ -1,4 +1,4 @@
-const FALLBACK_PATH = '/rotina';
+const FALLBACK_PATH = '/hoje';
 /** Acima disso `next` não é um caminho legítimo do app e não vale ecoá-lo de volta no `Location`. */
 const MAX_NEXT_LENGTH = 2048;
 /** `%2F` e `%5C`, em qualquer caixa: o mesmo `ENCODED_PATH_SEPARATOR_PATTERN` do `trusted-origins` da biblioteca de login. */
@@ -15,7 +15,7 @@ function hasForbiddenCharacter(value: string): boolean {
 
 /**
  * Barreira do app contra redirecionamento aberto: devolve um caminho do próprio site (`/algo?query`)
- * ou `/rotina`. Não depende do `trustedOrigins` da biblioteca de login.
+ * ou `/hoje`. Não depende do `trustedOrigins` da biblioteca de login.
  *
  * Resolve `next` contra a origem do site e só aceita se continuar nela. O teste extra do `//` cobre
  * `/.//evil.com`: o `new URL` o resolve na mesma origem com `pathname` `//evil.com`, que devolvido

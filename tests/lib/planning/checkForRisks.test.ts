@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { buildSchedulerInput } from '@/lib/planning/buildSchedulerInput';
 import { checkForRisks } from '@/lib/planning/checkForRisks';
 import type { ExecutionLogSample, RiskAlert, RiskInput } from '@/lib/planning/checkForRisks';
+import { generateSchedule } from '@/lib/scheduler';
 import type { InfeasibleProject, SchedulerResult } from '@/lib/scheduler';
 import { activityWithSteps, stepRecord } from '../../helpers/activityBuilders';
 
@@ -50,6 +52,30 @@ describe('checkForRisks (SPEC-ATV §7, A9)', () => {
         addMinutesPerDay: 56,
         cutScopeMinutes: 100,
       },
+    ]);
+  });
+
+  it.each([
+    ['2026-12-08', '2026-12-09'],
+    ['2026-12-09', null],
+    ['2026-12-10', null],
+  ])('prazo em %s e sugestão em 09/12: a data para esticar é %s', (deadline, stretchDeadlineTo) => {
+    const alerts = risks({
+      result: schedulerResult({ feasible: false, infeasibleProjects: [INFEASIBLE] }),
+      activities: [activityWithSteps({ id: 'A', deadline })],
+    });
+
+    expect(alerts).toMatchObject([{ kind: 'inviavel', stretchDeadlineTo, addMinutesPerDay: 56, cutScopeMinutes: 100 }]);
+  });
+
+  it('com a rotina vazia o alerta continua, sem oferecer o próprio prazo como saída', () => {
+    const steps = [stepRecord({ activityId: 'A', estimatedMinutes: 90 })];
+    const activities = [activityWithSteps({ id: 'A', deadline: '2026-12-10', steps })];
+
+    const result = generateSchedule(buildSchedulerInput(activities, [], TODAY));
+
+    expect(risks({ result, activities })).toMatchObject([
+      { kind: 'inviavel', deficitMinutes: 90, stretchDeadlineTo: null, addMinutesPerDay: 30, cutScopeMinutes: 90 },
     ]);
   });
 
@@ -133,6 +159,12 @@ describe('checkForRisks (SPEC-ATV §7, A9)', () => {
     });
 
     expect(alerts).toEqual([]);
+  });
+
+  it('não conta como pendente a etapa desaprovada que já foi concluída, mesmo sem tempo registrado', () => {
+    const done = stepRecord({ approvedAt: null, status: 'concluida' });
+
+    expect(risks({ activities: [activityWithSteps({ steps: [done] })] })).toEqual([]);
   });
 
   it('não conta como pendente a etapa desaprovada que já tem tempo registrado', () => {

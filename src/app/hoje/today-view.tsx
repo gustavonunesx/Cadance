@@ -5,6 +5,7 @@ import { APP_TIME_ZONE } from '@/lib/dates';
 import type { TodayBlock, TodayPeriod } from '@/lib/planning';
 import type { Period } from '@/lib/scheduler';
 import { BlockActions } from './block-actions';
+import { SessionNoticeArea } from './session-notice';
 
 // LAYOUT PROVISÓRIO e COPY PROVISÓRIA — confirmar com o dono (P16).
 const PERIOD_LABELS: Record<Period, string> = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
@@ -79,27 +80,29 @@ export function TodayView({ now, periods, hasRoutine }: TodayViewProps): JSX.Ele
     <>
       <h1 className="text-[28px] font-bold">Hoje</h1>
       <p className="mb-5 text-muted-foreground first-letter:uppercase">{LONG_DATE.format(now)}</p>
-      {!hasRoutine ? (
-        <p>
-          Sua rotina está vazia. Cadastre seus horários livres na{' '}
-          <Link
-            href="/rotina"
-            className="font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
-          >
-            Rotina
-          </Link>
-          .
-        </p>
-      ) : (
-        <>
-          {nothingPlanned && <p className="mb-4">Nada planejado para hoje.</p>}
-          <div className="flex flex-col gap-6">
-            {periods.map((item) => (
-              <PeriodSection key={item.period} {...item} />
-            ))}
-          </div>
-        </>
-      )}
+      <SessionNoticeArea>
+        {!hasRoutine ? (
+          <p>
+            Sua rotina está vazia. Cadastre seus horários livres na{' '}
+            <Link
+              href="/rotina"
+              className="font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+            >
+              Rotina
+            </Link>
+            .
+          </p>
+        ) : (
+          <>
+            {nothingPlanned && <p className="mb-4">Nada planejado para hoje.</p>}
+            <div className="flex flex-col gap-6">
+              {periods.map((item) => (
+                <PeriodSection key={item.period} {...item} />
+              ))}
+            </div>
+          </>
+        )}
+      </SessionNoticeArea>
     </>
   );
 }

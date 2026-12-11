@@ -97,7 +97,7 @@ describe('renovação da sessão', () => {
     const before = await sessionExpiry();
 
     await expect(LoginPage({ searchParams: Promise.resolve({}) })).rejects.toMatchObject({
-      digest: expect.stringMatching(/^NEXT_REDIRECT;\w+;\/rotina;/),
+      digest: expect.stringMatching(/^NEXT_REDIRECT;\w+;\/hoje;/),
     });
 
     expect(await sessionExpiry()).toBe(before);

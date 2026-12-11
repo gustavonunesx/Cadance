@@ -153,6 +153,30 @@ describe('logExecution (Postgres em memória, migrations reais)', () => {
     expect(await readStep(stepId)).toEqual({ actualMinutes: 30, status: completed ? 'concluida' : 'em_andamento' });
   });
 
+  it.each([
+    ['outros minutos', { sessionMinutes: 45 }],
+    ['"concluí" com a etapa ainda aberta', { completed: true }],
+  ])('reenvio com %s não é sucesso: diz o que ficou gravado e nada muda', async (_case, changes) => {
+    const { userId, stepId } = await seedApprovedStep();
+    const input = session(stepId);
+    await logExecution(testDb.db, userId, input);
+    const before = await snapshot();
+
+    const result = await logExecution(testDb.db, userId, { ...input, ...changes });
+
+    expect(result).toEqual({ ok: false, error: 'already_recorded', savedMinutes: 30 });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('o reenvio é comparado com a própria sessão, não com o total da etapa', async () => {
+    const { userId, stepId } = await seedApprovedStep();
+    const first = session(stepId);
+    await logExecution(testDb.db, userId, first);
+    await logExecution(testDb.db, userId, session(stepId, { sessionMinutes: 45, completed: true }));
+
+    expect(await logExecution(testDb.db, userId, first)).toEqual({ ok: true, duplicate: true });
+  });
+
   it('a chave de sessão de um usuário não descarta a sessão de outro', async () => {
     const ofA = await seedApprovedStep();
     const ofB = await seedApprovedStep();

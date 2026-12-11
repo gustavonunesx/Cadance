@@ -5,7 +5,9 @@ import type { ExecutionLogInput } from './schema';
 
 export type LogExecutionResult =
   | { ok: true; duplicate: boolean }
-  | { ok: false; error: 'step_not_found' | 'step_not_approved' | 'step_already_done' };
+  | { ok: false; error: 'step_not_found' | 'step_not_approved' | 'step_already_done' }
+  /** Reenvio de uma sessão já gravada, com valores que não foram salvos. */
+  | { ok: false; error: 'already_recorded'; savedMinutes: number };
 
 /**
  * Registra uma sessão (SPEC-ATV §7): o log e a soma em `actual_minutes` da etapa, na mesma transação. Não replaneja:
@@ -36,10 +38,15 @@ export async function logExecution(
     // P7: a mesma sessão de novo (toque duplo, reenvio) não muda nada. Vem antes das outras checagens para o
     // segundo "concluí" responder sucesso, e não "já concluída".
     const [seen] = await tx
-      .select({ id: executionLogs.id })
+      .select({ minutes: executionLogs.actualMinutes })
       .from(executionLogs)
       .where(and(eq(executionLogs.userId, userId), eq(executionLogs.sessionKey, sessionKey)));
-    if (seen !== undefined) return { ok: true, duplicate: true };
+    if (seen !== undefined) {
+      // Só é sucesso se o enviado é o que está gravado: mesmos minutos e, se pediu para concluir, etapa concluída.
+      const isSaved = seen.minutes === sessionMinutes && (!completed || step.status === 'concluida');
+      if (isSaved) return { ok: true, duplicate: true };
+      return { ok: false, error: 'already_recorded', savedMinutes: seen.minutes };
+    }
 
     if (step.approvedAt === null || step.estimatedMinutes === null) return { ok: false, error: 'step_not_approved' };
     if (step.status === 'concluida') return { ok: false, error: 'step_already_done' };
