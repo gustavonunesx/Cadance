@@ -31,7 +31,7 @@ commita por tarefa e envia. Revisão independente por onda (um revisor, veredito
 | T6 lista e cadastro | feita; revisão pendente | `1de1d0d` | 349 | build ok. Espera da IA pode passar de 90 s (conferir `maxDuration` no deploy) |
 | T7 revisão e aprovação | feita; revisão pendente (o subagente caiu no limite depois de escrever o código, sem relatório: conferir o plano item a item) | `dac576d` | 390 | build ok |
 | T8 tela Hoje | feita; revisão pendente | `3a4aaaf` | 390 | build ok. A corrigir: com a rotina vazia o alerta oferece "estender o prazo" para a mesma data; login sem `next` cai na Rotina, não no Hoje |
-| T9 registrar no Hoje | pendente | | | |
+| T9 registrar no Hoje | feita; revisão pendente | `feat: registrar execução no Hoje…` | 420 | build ok. Cronômetro vive no bloco (um replanejamento que mova a etapa o perde); `crypto.randomUUID` exige localhost ou https (V11) |
 | T10 preparo e roteiro (ambiente do dono) | pendente | | | |
 
 Baseline na worktree: 233 testes e typecheck verdes.
