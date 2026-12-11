@@ -6,6 +6,7 @@ import { formatDuration } from '@/lib/availability/format';
 import { cn } from '@/lib/utils';
 import type { DraftStep } from './plan-draft';
 import { BUTTON_CLASS, LABEL_CLASS } from './review-shared';
+import { StepStatus } from './step-status';
 
 // LAYOUT PROVISÓRIO e COPY PROVISÓRIA — confirmar com o dono (P16).
 
@@ -87,9 +88,12 @@ export function StepFields({ position, step, saved, onChange, onRemove }: StepFi
       {details !== '' && <p className="text-[13px] text-muted-foreground">{details}</p>}
       {hasExecution && (
         <p id={hintId} className="text-[13px] text-muted-foreground">
-          Com tempo registrado não dá para remover: desmarque &quot;Aprovar&quot; para tirar do cronograma.
+          {saved?.status === 'concluida'
+            ? 'Etapa concluída não dá para remover.'
+            : 'Com tempo registrado não dá para remover: desmarque "Aprovar" para tirar do cronograma.'}
         </p>
       )}
+      {saved && <StepStatus position={position} saved={saved} />}
     </div>
   );
 }

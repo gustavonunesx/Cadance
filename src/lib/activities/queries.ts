@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { activities, activitySteps } from '@/lib/db/schema';
 import type { Database } from '@/lib/db/types';
@@ -17,6 +17,7 @@ const activityFields = {
   status: activities.status,
   aiJustification: activities.aiJustification,
   createdAt: activities.createdAt,
+  planSavedAt: activities.planSavedAt,
 };
 
 const stepFields = {
@@ -146,14 +147,17 @@ export async function saveActivityPlan(
       return { ok: false, error: 'step_has_execution' };
     }
 
-    await tx.update(activities).set({ priority: plan.priority, deadline: plan.deadline }).where(ownsActivity);
+    const now = new Date();
+    await tx
+      .update(activities)
+      .set({ priority: plan.priority, deadline: plan.deadline, planSavedAt: now })
+      .where(ownsActivity);
     if (removed.length > 0) {
       const removedIds = removed.map((step) => step.id);
       await tx
         .delete(activitySteps)
         .where(and(eq(activitySteps.userId, userId), inArray(activitySteps.id, removedIds)));
     }
-    const now = new Date();
     for (const [index, step] of plan.steps.entries()) {
       const previous = step.id === null ? undefined : currentById.get(step.id);
       const values = {
@@ -175,6 +179,27 @@ export async function saveActivityPlan(
     }
     return { ok: true };
   });
+}
+
+/**
+ * "Concluir etapa" na revisão, sem registrar tempo: é a saída da etapa cujo tempo já chegou à estimativa, que some do
+ * Hoje sem estar concluída. `false` quando a etapa não é desse usuário e dessa atividade, ou não está aprovada.
+ * Repetir não é erro.
+ */
+export async function setStepDone(db: Database, userId: string, activityId: string, stepId: string): Promise<boolean> {
+  const updated = await db
+    .update(activitySteps)
+    .set({ status: 'concluida' })
+    .where(
+      and(
+        eq(activitySteps.id, stepId),
+        eq(activitySteps.activityId, activityId),
+        eq(activitySteps.userId, userId),
+        isNotNull(activitySteps.approvedAt),
+      ),
+    )
+    .returning({ id: activitySteps.id });
+  return updated.length > 0;
 }
 
 /** Pausar, retomar e concluir. `false` quando a atividade não existe ou é de outro usuário. */

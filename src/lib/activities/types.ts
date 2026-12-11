@@ -33,6 +33,8 @@ export interface ActivityWithSteps {
   status: ActivityStatus;
   aiJustification: string | null;
   createdAt: Date;
+  /** Nulo = proposta nunca salva: só então a revisão vem pré-marcada. */
+  planSavedAt: Date | null;
   /** Em ordem de `orderIndex`. */
   steps: StepRecord[];
 }

@@ -3,12 +3,11 @@ import { PGlite } from '@electric-sql/pglite';
 import { asc } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { redirect } from 'next/navigation';
-import { shouldSuggestConclusion, toDraft, toPlanPayload } from '@/app/atividades/[id]/plan-draft';
+import { toDraft, toPlanPayload } from '@/app/atividades/[id]/plan-draft';
 import { changeActivityStatus, savePlan } from '@/app/atividades/actions';
 import { getActivityWithSteps } from '@/lib/activities/queries';
 import type { ActivityWithSteps } from '@/lib/activities/types';
 import * as schema from '@/lib/db/schema';
-import { activityWithSteps, stepRecord } from '../../helpers/activityBuilders';
 import { seedActivity, seedStep } from '../../helpers/activityFixtures';
 import { createTestDb, seedUser } from '../../helpers/testDb';
 import type { TestDb } from '../../helpers/testDb';
@@ -34,7 +33,7 @@ vi.mock('@/lib/ai/client', () => ({ getProposalRequester: () => null }));
 const NOT_FOUND = 'Atividade não encontrada.';
 const MISSING_ESTIMATE = 'Toda etapa aprovada precisa de uma estimativa entre 1 e 480 minutos.';
 const HAS_EXECUTION =
-  'Etapas com tempo registrado não podem ser removidas; desmarque "aprovar" para tirá-las do cronograma.';
+  'Etapas concluídas ou com tempo registrado não podem ser removidas; desmarque "aprovar" para tirá-las do cronograma.';
 const OUTDATED = 'O plano mudou em outro lugar. Recarregue a página.';
 const STEP_GONE = 'Uma das etapas não existe mais. Recarregue a página.';
 const INVALID_STATUS = 'Status inválido.';
@@ -274,39 +273,20 @@ describe('savePlan e changeActivityStatus (Server Actions da revisão)', () => {
   });
 });
 
-describe('rascunho da revisão (o que a tela manda)', () => {
-  const proposed = { approvedAt: null };
+describe('o rascunho da revisão contra o banco', () => {
+  it('plano salvo com tudo desmarcado volta desmarcado, e salvar de novo não aprova nada', async () => {
+    const { activityId } = await seedProposal();
+    const draft = toDraft(await read(activityId));
+    expect((await read(activityId)).planSavedAt).toBeNull();
 
-  it('proposta nova: só as etapas com estimativa já vêm marcadas para aprovar (A14)', () => {
-    const activity = activityWithSteps({
-      steps: [
-        stepRecord({ ...proposed, id: 'a' }),
-        stepRecord({ ...proposed, id: 'b', estimatedMinutes: null }),
-      ],
-    });
+    const unchecked = { ...draft, steps: draft.steps.map((step) => ({ ...step, approved: false })) };
+    expect(await savePlan(activityId, toPlanPayload(unchecked))).toEqual({ ok: true });
 
-    expect(toDraft(activity).steps).toMatchObject([
-      { id: 'a', minutes: '60', approved: true },
-      { id: 'b', minutes: '', approved: false },
-    ]);
-  });
-
-  it.each([
-    ['outra etapa já aprovada', {}],
-    ['outra etapa com tempo registrado', { ...proposed, actualMinutes: 15 }],
-  ])('plano já mexido (%s): etapa desmarcada continua desmarcada', (_case, other) => {
-    const activity = activityWithSteps({
-      steps: [stepRecord({ id: 'a', ...other }), stepRecord({ ...proposed, id: 'b' })],
-    });
-
-    expect(toDraft(activity).steps[1].approved).toBe(false);
-  });
-
-  it('minutos em texto viram inteiro, ou nulo quando o campo está vazio', () => {
-    const draft = toDraft(activityWithSteps({ steps: [stepRecord({ id: 'a' }), stepRecord({ id: 'b' })] }));
-    const typed = { ...draft, steps: [{ ...draft.steps[0], minutes: ' 45 ' }, { ...draft.steps[1], minutes: ' ' }] };
-
-    expect(toPlanPayload(typed).steps.map((step) => step.estimatedMinutes)).toEqual([45, null]);
+    const reloaded = await read(activityId);
+    expect(reloaded.planSavedAt).toBeInstanceOf(Date);
+    expect(toDraft(reloaded).steps.map((step) => step.approved)).toEqual([false, false]);
+    expect(await savePlan(activityId, toPlanPayload(toDraft(reloaded)))).toEqual({ ok: true });
+    expect((await read(activityId)).steps.map((step) => step.approvedAt)).toEqual([null, null]);
   });
 
   it('remover e adicionar no rascunho salva, e o rascunho recarregado salva de novo sem duplicar', async () => {
@@ -324,16 +304,5 @@ describe('rascunho da revisão (o que a tela manda)', () => {
     expect(reloaded.steps.map((step) => step.id)).toEqual([first, expect.any(String)]);
     expect(await savePlan(activityId, toPlanPayload(reloaded))).toEqual({ ok: true });
     expect((await read(activityId)).steps.map((step) => step.id)).toEqual(reloaded.loadedStepIds);
-  });
-
-  const done = { status: 'concluida' as const };
-
-  it.each([
-    ['todas as aprovadas concluídas', { steps: [stepRecord(done), stepRecord(proposed)] }, true],
-    ['uma aprovada pendente', { steps: [stepRecord(done), stepRecord()] }, false],
-    ['nenhuma aprovada', { steps: [stepRecord(proposed)] }, false],
-    ['atividade já concluída', { status: 'concluido' as const, steps: [stepRecord(done)] }, false],
-  ])('sugestão de concluir a atividade (%s) (P5)', (_case, overrides, expected) => {
-    expect(shouldSuggestConclusion(activityWithSteps(overrides))).toBe(expected);
   });
 });

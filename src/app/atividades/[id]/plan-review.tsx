@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import type { JSX, SubmitEvent } from 'react';
+import type { JSX } from 'react';
 import { settleAction } from '@/app/settleAction';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,7 @@ import { activityPlanSchema } from '@/lib/activities/schema';
 import type { ActivityWithSteps } from '@/lib/activities/types';
 import { cn } from '@/lib/utils';
 import { savePlan } from '../actions';
-import { toDraft, toPlanPayload } from './plan-draft';
+import { editDraftStep, toDraft, toPlanPayload } from './plan-draft';
 import type { Draft, DraftStep } from './plan-draft';
 import { BUTTON_CLASS, ERROR_CLASS, FAILURE, LABEL_CLASS } from './review-shared';
 import { StatusSection } from './status-section';
@@ -73,10 +73,7 @@ function PlanForm({ activity }: { activity: ActivityWithSteps }) {
   }
 
   function changeStep(key: string, changes: Partial<DraftStep>) {
-    edit((current) => ({
-      ...current,
-      steps: current.steps.map((step) => (step.key === key ? { ...step, ...changes } : step)),
-    }));
+    edit((current) => editDraftStep(current, key, changes, activity.planSavedAt === null));
   }
 
   function addStep() {
@@ -90,8 +87,7 @@ function PlanForm({ activity }: { activity: ActivityWithSteps }) {
     addButtonRef.current?.focus(); // o botão que tinha o foco some junto com a etapa
   }
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function handleSave() {
     if (isSaving) return;
 
     const payload = toPlanPayload(draft);
@@ -114,9 +110,11 @@ function PlanForm({ activity }: { activity: ActivityWithSteps }) {
     });
   }
 
+  // Só ativar "Aprovar plano" salva: não há botão de envio, e um Enter (ou o "Ir" do teclado do celular) que ainda
+  // envie o formulário não faz nada. Senão aprovaria tudo o que vem pré-marcado.
   // Os campos não têm `name` de propósito: um envio antes de o JavaScript carregar não leva o texto para a URL.
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-4">
       <h2 className="text-lg font-bold">Plano</h2>
 
       <div className={GROUP_CLASS}>
@@ -188,7 +186,7 @@ function PlanForm({ activity }: { activity: ActivityWithSteps }) {
         </p>
       )}
 
-      <Button type="submit" disabled={isSaving} focusableWhenDisabled className={SUBMIT_CLASS}>
+      <Button type="button" onClick={handleSave} disabled={isSaving} focusableWhenDisabled className={SUBMIT_CLASS}>
         {isSaving ? 'Salvando…' : 'Aprovar plano'}
       </Button>
       <p role="status" className={savedMessage === null ? 'sr-only' : 'text-center text-sm text-success'}>

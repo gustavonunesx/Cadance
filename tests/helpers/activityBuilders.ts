@@ -20,7 +20,7 @@ export function stepRecord(overrides: Partial<StepRecord> = {}): StepRecord {
   };
 }
 
-/** Atividade ativa, de prioridade média, sem prazo e sem etapas. */
+/** Atividade ativa, de prioridade média, sem prazo, sem etapas e com o plano nunca salvo. */
 export function activityWithSteps(overrides: Partial<ActivityWithSteps> = {}): ActivityWithSteps {
   return {
     id: 'activity-1',
@@ -33,6 +33,7 @@ export function activityWithSteps(overrides: Partial<ActivityWithSteps> = {}): A
     status: 'ativo',
     aiJustification: null,
     createdAt: new Date(FIXTURE_INSTANT),
+    planSavedAt: null,
     steps: [],
     ...overrides,
   };

@@ -22,6 +22,13 @@
       "when": 1796953088802,
       "tag": "0002_execution-logs-append-only",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796996115216,
+      "tag": "0003_plano-salvo",
+      "breakpoints": true
     }
   ]
 }

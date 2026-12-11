@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { MAX_STEP_MINUTES, MIN_STEP_MINUTES } from '@/lib/activities/constants';
 import type { activityPlanSchema } from '@/lib/activities/schema';
 import type { ActivityWithSteps } from '@/lib/activities/types';
 
@@ -12,6 +13,8 @@ export interface DraftStep {
   /** O texto do campo; vazio = sem estimativa. */
   minutes: string;
   approved: boolean;
+  /** Veio sem estimativa e o dono ainda não mexeu em "Aprovar" (ver `editDraftStep`). */
+  awaitsEstimate?: boolean;
 }
 
 export interface Draft {
@@ -23,10 +26,10 @@ export interface Draft {
   steps: DraftStep[];
 }
 
-export function toDraft({ priority, deadline, steps }: ActivityWithSteps): Draft {
-  // A14: numa proposta nova, quem tem estimativa já vem marcada. Depois vale o que está gravado, senão uma etapa
-  // desmarcada voltaria para o cronograma no próximo salvamento.
-  const isNewProposal = steps.every((step) => step.approvedAt === null && step.actualMinutes === 0);
+export function toDraft({ priority, deadline, steps, planSavedAt }: ActivityWithSteps): Draft {
+  // A14: numa proposta nunca salva, quem tem estimativa já vem marcada. Depois vale o que está gravado, senão uma
+  // etapa desmarcada voltaria para o cronograma no próximo salvamento.
+  const isNewProposal = planSavedAt === null;
   return {
     priority,
     deadline: deadline ?? '',
@@ -37,8 +40,29 @@ export function toDraft({ priority, deadline, steps }: ActivityWithSteps): Draft
       title: step.title,
       minutes: step.estimatedMinutes === null ? '' : String(step.estimatedMinutes),
       approved: isNewProposal ? step.estimatedMinutes !== null : step.approvedAt !== null,
+      awaitsEstimate: step.estimatedMinutes === null,
     })),
   };
+}
+
+function isValidEstimate(minutes: string): boolean {
+  const value = Number(minutes);
+  return Number.isInteger(value) && value >= MIN_STEP_MINUTES && value <= MAX_STEP_MINUTES;
+}
+
+/**
+ * Aplica o que o dono mudou numa etapa. Numa proposta nunca salva, a primeira estimativa válida numa etapa que veio sem
+ * estimativa já marca "Aprovar" (A14); sem isso, salvar daria certo com a etapa fora do cronograma. Só uma vez, e nunca
+ * depois de o dono mexer na caixa. `isNeverSaved` vem do que está gravado agora: o rascunho não é refeito a cada save.
+ */
+export function editDraftStep(draft: Draft, key: string, changes: Partial<DraftStep>, isNeverSaved: boolean): Draft {
+  function edit(step: DraftStep): DraftStep {
+    const next = { ...step, ...changes };
+    if (changes.approved !== undefined) return { ...next, awaitsEstimate: false };
+    if (!isNeverSaved || !next.awaitsEstimate || !isValidEstimate(next.minutes)) return next;
+    return { ...next, approved: true, awaitsEstimate: false };
+  }
+  return { ...draft, steps: draft.steps.map((step) => (step.key === key ? edit(step) : step)) };
 }
 
 /** O que vai para a action, ainda por validar: texto que não é número vira `NaN`, que o schema recusa. */

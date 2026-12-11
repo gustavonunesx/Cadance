@@ -88,6 +88,7 @@ describe('cadastro e leitura de atividades (Postgres em memória, migrations rea
       status: 'ativo',
       aiJustification: PROPOSAL.justification,
       createdAt: expect.any(Date),
+      planSavedAt: null,
       steps: PROPOSAL.steps.map((step, index) => ({
         ...step,
         id: expect.any(String),

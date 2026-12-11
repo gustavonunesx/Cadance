@@ -62,6 +62,7 @@ export const activities = pgTable(
     status: text('status', { enum: ['ativo', 'pausado', 'concluido'] }).notNull().default('ativo'),
     aiJustification: text('ai_justification'), // nula quando a IA falhou (P9)
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    planSavedAt: timestamp('plan_saved_at', { withTimezone: true }), // nulo = proposta nunca salva: a revisão a pré-marca
   },
   (table) => [
     // Alvo das FKs compostas das tabelas filhas (P6).

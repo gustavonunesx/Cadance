@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { JSX } from 'react';
 import { AppNav } from '@/components/app-nav';
 import { ACTIVITY_STATUS_LABELS, CATEGORY_LABELS } from '@/lib/activities/labels';
+import { isAwaitingApproval } from '@/lib/activities/mapping';
 import { listActivitiesWithSteps } from '@/lib/activities/queries';
 import type { ActivityWithSteps } from '@/lib/activities/types';
 import { requireUser } from '@/lib/auth';
@@ -16,8 +17,7 @@ function pendingBadge(pendingSteps: number): string {
 
 function ActivityItem({ activity }: { activity: ActivityWithSteps }) {
   const { id, title, category, status, deadline, steps } = activity;
-  // Mesma regra do alerta do Hoje: etapa desaprovada com tempo registrado foi tirada do cronograma de propósito.
-  const pendingSteps = steps.filter((step) => step.approvedAt === null && step.actualMinutes === 0).length;
+  const pendingSteps = steps.filter(isAwaitingApproval).length; // a mesma regra do alerta do Hoje
 
   return (
     <li>
