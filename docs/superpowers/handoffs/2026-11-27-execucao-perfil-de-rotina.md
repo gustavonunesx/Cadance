@@ -12,7 +12,10 @@
   os achados corrigidos. `npm run test` = 233; lint, typecheck e build verdes.
 - **O próximo passo é do dono** (avisou que fará depois): preparar o ambiente pelo
   `README.md` e seguir o roteiro manual, **nesta branch** (`feat/perfil-de-rotina`).
-- **Atividades** anda em separado, na branch `feat/atividades`, empilhada sobre esta.
+- **Atividades:** plano escrito em 2026-12-10
+  ([plano](../plans/2026-12-07-atividades-e-planejamento-ia.md), 10 tarefas; P1–P16 esperam
+  o dono). Implementação **não começou**; vai na branch `feat/atividades`, a criar a partir
+  desta.
 - **Ainda sem decisão:** riscos 16 e 17 (antes do deploy público) e a copy provisória.
 - Com o roteiro aprovado: registrar resultados e latência (T6, Steps 2 e 3) e abrir o PR
   `feat/perfil-de-rotina` → `main`.
