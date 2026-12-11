@@ -8,6 +8,20 @@
       "when": 1796151018949,
       "tag": "0000_perfil-de-rotina",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796953046223,
+      "tag": "0001_atividades",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796953088802,
+      "tag": "0002_execution-logs-append-only",
+      "breakpoints": true
     }
   ]
 }
