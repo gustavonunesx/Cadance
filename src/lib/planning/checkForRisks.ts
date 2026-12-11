@@ -89,9 +89,9 @@ function overrunAlerts(activeActivities: readonly ActivityWithSteps[]): RiskAler
 /** Só o lado de "levou mais": uma sessão menor que o planejado não é divergência. */
 function divergenceAlerts(
   logs: readonly ExecutionLogSample[],
-  activities: readonly ActivityWithSteps[],
+  activeActivities: readonly ActivityWithSteps[],
 ): RiskAlert[] {
-  const steps = indexStepsById(activities);
+  const steps = indexStepsById(activeActivities);
   return logs.flatMap(({ stepId, plannedMinutes, actualMinutes }): RiskAlert[] => {
     const found = steps.get(stepId);
     if (found === undefined || plannedMinutes <= 0) return [];
@@ -109,11 +109,14 @@ function divergenceAlerts(
   });
 }
 
-/** O que ficou fora do cronograma por falta de aprovação (P15). */
+/**
+ * O que ficou fora do cronograma por falta de aprovação (P15). Desaprovada com tempo registrado não conta: é como o
+ * dono tira do cronograma uma etapa que não pode apagar (P14).
+ */
 function pendingApprovalAlerts(activeActivities: readonly ActivityWithSteps[]): RiskAlert[] {
   const pendingSteps = activeActivities
     .flatMap((activity) => activity.steps)
-    .filter((step) => step.approvedAt === null).length;
+    .filter((step) => step.approvedAt === null && step.actualMinutes === 0).length;
   return pendingSteps === 0 ? [] : [{ kind: 'aguardando_aprovacao', pendingSteps }];
 }
 
@@ -129,7 +132,7 @@ export function checkForRisks({ result, activities, logs, today, timeZone }: Ris
   return [
     ...infeasibleAlerts(result, activities),
     ...overrunAlerts(activeActivities),
-    ...divergenceAlerts(todayLogs, activities),
+    ...divergenceAlerts(todayLogs, activeActivities),
     ...pendingApprovalAlerts(activeActivities),
     ...unestimatedAlerts(result),
   ];

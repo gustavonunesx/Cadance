@@ -123,6 +123,29 @@ describe('checkForRisks (SPEC-ATV §7, A9)', () => {
     ]);
   });
 
+  it('não avisa divergência de atividade pausada ou concluída, mesmo com sessão de hoje', () => {
+    const alerts = risks({
+      activities: [
+        activityWithSteps({ id: 'P', status: 'pausado', steps: [stepRecord({ id: 'pausada' })] }),
+        activityWithSteps({ id: 'C', status: 'concluido', steps: [stepRecord({ id: 'feita', status: 'concluida' })] }),
+      ],
+      logs: [log({ stepId: 'pausada', actualMinutes: 200 }), log({ stepId: 'feita', actualMinutes: 200 })],
+    });
+
+    expect(alerts).toEqual([]);
+  });
+
+  it('não conta como pendente a etapa desaprovada que já tem tempo registrado', () => {
+    // É como o dono tira do cronograma uma etapa que não pode apagar (P14).
+    const setAside = stepRecord({ approvedAt: null, actualMinutes: 30, status: 'em_andamento' });
+    const proposed = stepRecord({ approvedAt: null });
+
+    expect(risks({ activities: [activityWithSteps({ steps: [setAside] })] })).toEqual([]);
+    expect(risks({ activities: [activityWithSteps({ steps: [setAside, proposed] })] })).toEqual([
+      { kind: 'aguardando_aprovacao', pendingSteps: 1 },
+    ]);
+  });
+
   it('conta as etapas sem aprovação das atividades ativas, e não avisa quando não há', () => {
     const pending = stepRecord({ approvedAt: null });
     const alerts = risks({

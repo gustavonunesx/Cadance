@@ -14,6 +14,9 @@ export const MAX_STEP_MINUTES = 480;
 /** Etapas por plano. */
 export const MAX_STEPS = 20;
 
+/** Menor prazo aceito: antes disso é engano de digitação, e o ano 0000 o Postgres recusa. */
+export const MIN_DEADLINE = '2000-01-01';
+
 // Limites de texto, em caracteres.
 export const MAX_ACTIVITY_TITLE = 120;
 export const MAX_DESCRIPTION = 2000;

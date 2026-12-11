@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { CONFIDENCES, DIFFICULTIES, MAX_STEPS, MAX_STEP_MINUTES, MIN_STEP_MINUTES } from '@/lib/activities/constants';
+import {
+  CONFIDENCES,
+  DIFFICULTIES,
+  MAX_STEPS,
+  MAX_STEP_MINUTES,
+  MAX_STEP_TITLE,
+  MIN_STEP_MINUTES,
+} from '@/lib/activities/constants';
 import type { ActivityProposal } from '@/lib/activities/types';
 
 /**
@@ -27,8 +34,17 @@ export const PROPOSAL_JSON_SCHEMA: Record<string, unknown> = {
 
 const estimateSchema = z.int().min(MIN_STEP_MINUTES).max(MAX_STEP_MINUTES);
 
+/** Texto que vai para o banco. O Postgres recusa U+0000 (erro 22021), então com ele a resposta é malformada. */
+const storedTextSchema = z
+  .string()
+  .trim()
+  .refine((value) => !value.includes('\u0000'));
+
 const replyStepSchema = z.object({
-  title: z.string().trim().min(1),
+  // Cortado no limite que a revisão aceita, contado como o Zod conta (code points: não parte um emoji).
+  title: storedTextSchema
+    .min(1)
+    .transform((title) => Array.from(title).slice(0, MAX_STEP_TITLE).join('').trimEnd()),
   // Validado à parte, etapa por etapa. Sem o `.optional()`, o Zod recusa a chave ausente e a resposta inteira cai.
   estimated_minutes: z.unknown().optional(),
   difficulty: z.enum(DIFFICULTIES),
@@ -37,12 +53,13 @@ const replyStepSchema = z.object({
 
 const replySchema = z.object({
   steps: z.array(replyStepSchema).min(1).max(MAX_STEPS),
-  justification: z.string().trim(),
+  justification: storedTextSchema,
 });
 
 /**
  * Resposta → proposta (SPEC-ATV §7): estimativa fora de 1..480, ausente ou de outro tipo deixa só aquela etapa
- * sem estimativa; qualquer outro desvio devolve `null` (resposta malformada, que ganha nova tentativa).
+ * sem estimativa; título longo é cortado; qualquer outro desvio devolve `null` (resposta malformada, que ganha nova
+ * tentativa).
  */
 export function parseProposal(text: string): ActivityProposal | null {
   let json: unknown;

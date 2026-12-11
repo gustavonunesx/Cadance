@@ -7,6 +7,7 @@ import {
   MAX_STEP_MINUTES,
   MAX_STEP_TITLE,
   MAX_STEPS,
+  MIN_DEADLINE,
   MIN_STEP_MINUTES,
   PRIORITIES,
 } from './constants';
@@ -20,9 +21,13 @@ const INVALID_MINUTES = `Use minutos inteiros entre ${MIN_STEP_MINUTES} e ${MAX_
 const MISSING_ESTIMATE = `Toda etapa aprovada precisa de uma estimativa entre ${MIN_STEP_MINUTES} e ${MAX_STEP_MINUTES} minutos.`;
 const INVALID_PLAN = 'Plano inválido.';
 
-// A mensagem vai também em `z.iso.date`: quando só o formato falha, o Zod devolve o erro do membro, não o da união.
+// A mensagem vai também em `z.iso.date` e no `refine`: quando só o formato ou a faixa falha, o Zod devolve o erro do
+// membro, não o da união. Datas 'AAAA-MM-DD' se comparam como texto.
+const deadlineDateSchema = z.iso
+  .date({ error: INVALID_DEADLINE })
+  .refine((value) => value >= MIN_DEADLINE, { error: INVALID_DEADLINE });
 const deadlineSchema = z
-  .union([z.iso.date({ error: INVALID_DEADLINE }), z.literal(''), z.null()], { error: INVALID_DEADLINE })
+  .union([deadlineDateSchema, z.literal(''), z.null()], { error: INVALID_DEADLINE })
   .transform((value) => (value === '' ? null : value));
 
 /** Texto que pode ficar em branco: aparado, e vazio vira nulo. Serve também à nota da sessão (T5). */
@@ -104,6 +109,10 @@ export const activityPlanSchema = z.object(
   {
     priority: z.enum(PRIORITIES, { error: 'Prioridade inválida.' }),
     deadline: deadlineSchema,
+    /** Os ids de etapa com que o formulário foi carregado (o que a tela manda: ver `saveActivityPlan`). */
+    loadedStepIds: z
+      .array(z.uuid({ error: INVALID_PLAN }), { error: INVALID_PLAN })
+      .max(MAX_STEPS, { error: INVALID_PLAN }),
     steps: z
       .array(planStepSchema, { error: INVALID_PLAN })
       .min(1, { error: 'O plano precisa de pelo menos uma etapa.' })

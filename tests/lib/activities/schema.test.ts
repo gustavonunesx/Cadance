@@ -10,7 +10,7 @@ function firstMessage(schema: z.ZodType, input: unknown): string | null {
 
 const activity = { title: 'Estudar Drizzle', description: '', category: 'estudo', clientLabel: '', deadline: '' };
 const newStep = { id: null, title: 'Ler a documentação', estimatedMinutes: 60, approved: true };
-const plan = { priority: 'alta', deadline: null, steps: [newStep] };
+const plan = { priority: 'alta', deadline: null, loadedStepIds: [], steps: [newStep] };
 
 describe('newActivitySchema', () => {
   const messageFor = (patch: object): string | null => firstMessage(newActivitySchema, { ...activity, ...patch });
@@ -43,6 +43,14 @@ describe('newActivitySchema', () => {
     expect(newActivitySchema.safeParse({ ...activity, deadline: '2026-12-20' }).data?.deadline).toBe('2026-12-20');
   });
 
+  it('recusa prazo anterior a 2000-01-01, no cadastro e na revisão (o Postgres nem aceita o ano 0000)', () => {
+    for (const deadline of ['0000-01-01', '1999-12-31']) {
+      expect(messageFor({ deadline }), deadline).toBe('Prazo inválido.');
+      expect(firstMessage(activityPlanSchema, { ...plan, deadline }), deadline).toBe('Prazo inválido.');
+    }
+    expect(messageFor({ deadline: '2000-01-01' })).toBeNull();
+  });
+
   it('guarda o nome do cliente (até 80 caracteres) só na categoria cliente', () => {
     const labelFor = (category: string) =>
       newActivitySchema.safeParse({ ...activity, category, clientLabel: 'ACME' }).data?.clientLabel;
@@ -71,15 +79,25 @@ describe('activityPlanSchema', () => {
   const messageFor = (patch: object): string | null => firstMessage(activityPlanSchema, { ...plan, ...patch });
 
   it('aceita etapa existente e etapa nova, aprovada com estimativa e não aprovada sem', () => {
+    const existingId = crypto.randomUUID();
     const input = {
       ...plan,
+      loadedStepIds: [existingId],
       steps: [
-        { ...newStep, id: crypto.randomUUID() },
+        { ...newStep, id: existingId },
         { id: null, title: 'Escrever o exemplo', estimatedMinutes: null, approved: false },
       ],
     };
 
     expect(activityPlanSchema.safeParse(input).data).toEqual(input);
+  });
+
+  it('exige a lista de ids com que o formulário abriu', () => {
+    const tooMany = Array.from({ length: 21 }, () => crypto.randomUUID());
+
+    for (const loadedStepIds of [undefined, 'abc', ['abc'], [null], tooMany]) {
+      expect(messageFor({ loadedStepIds }), JSON.stringify(loadedStepIds) ?? 'ausente').toBe('Plano inválido.');
+    }
   });
 
   it('exige estimativa em toda etapa aprovada', () => {

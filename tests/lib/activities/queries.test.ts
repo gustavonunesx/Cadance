@@ -54,9 +54,15 @@ async function snapshot() {
   };
 }
 
-/** Um plano que muda prioridade e prazo, para qualquer gravação indevida aparecer. */
-function plan(steps: ActivityPlan['steps']): ActivityPlan {
-  return { priority: 'alta', deadline: '2027-01-15', steps };
+/**
+ * Um plano que muda prioridade e prazo, para qualquer gravação indevida aparecer. Sem `loadedStepIds`, o formulário
+ * abriu só com as etapas que está mandando; quem remove etapa passa também o id dela.
+ */
+function plan(
+  steps: ActivityPlan['steps'],
+  loadedStepIds: string[] = steps.flatMap((step) => (step.id === null ? [] : [step.id])),
+): ActivityPlan {
+  return { priority: 'alta', deadline: '2027-01-15', loadedStepIds, steps };
 }
 
 beforeAll(async () => {
@@ -225,13 +231,13 @@ describe('saveActivityPlan', () => {
     const userId = await newUser();
     const activityId = await seedActivity(testDb.db, userId);
     const kept = await seedStep(testDb.db, userId, activityId, { orderIndex: 0 });
-    await seedStep(testDb.db, userId, activityId, { orderIndex: 1 });
+    const dropped = await seedStep(testDb.db, userId, activityId, { orderIndex: 1 });
 
     const result = await saveActivityPlan(
       testDb.db,
       userId,
       activityId,
-      plan([{ id: kept, title: 'Fica', estimatedMinutes: 60, approved: true }]),
+      plan([{ id: kept, title: 'Fica', estimatedMinutes: 60, approved: true }], [kept, dropped]),
     );
 
     expect(result).toEqual({ ok: true });
@@ -245,17 +251,56 @@ describe('saveActivityPlan', () => {
     const userId = await newUser();
     const activityId = await seedActivity(testDb.db, userId);
     const kept = await seedStep(testDb.db, userId, activityId, { orderIndex: 0 });
-    await seedStep(testDb.db, userId, activityId, { orderIndex: 1, ...executed });
+    const dropped = await seedStep(testDb.db, userId, activityId, { orderIndex: 1, ...executed });
     const before = await snapshot();
 
     const result = await saveActivityPlan(
       testDb.db,
       userId,
       activityId,
-      plan([{ id: kept, title: 'Outro título', estimatedMinutes: 5, approved: false }]),
+      plan([{ id: kept, title: 'Outro título', estimatedMinutes: 5, approved: false }], [kept, dropped]),
     );
 
     expect(result).toEqual({ ok: false, error: 'step_has_execution' });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it.each([
+    ['nunca executada', {}],
+    ['já com tempo registrado', { actualMinutes: 30 }],
+  ])('formulário aberto antes de a etapa existir (%s): recusa como desatualizado, sem gravar', async (_case, later) => {
+    const userId = await newUser();
+    const activityId = await seedActivity(testDb.db, userId);
+    const loaded = await seedStep(testDb.db, userId, activityId, { orderIndex: 0 });
+    // Criada em outro aparelho depois que este formulário carregou: ele não a conhece, então não pode apagá-la.
+    await seedStep(testDb.db, userId, activityId, { orderIndex: 1, ...later });
+    const before = await snapshot();
+
+    const result = await saveActivityPlan(
+      testDb.db,
+      userId,
+      activityId,
+      plan([{ id: loaded, title: 'Etapa de teste', estimatedMinutes: 60, approved: true }]),
+    );
+
+    expect(result).toEqual({ ok: false, error: 'plan_outdated' });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('salvar de novo sem recarregar os ids é recusado: a etapa nova não é trocada por outra', async () => {
+    const userId = await newUser();
+    const activityId = await seedActivity(testDb.db, userId);
+    const id = await seedStep(testDb.db, userId, activityId);
+    const sent = plan([
+      { id, title: 'Etapa de teste', estimatedMinutes: 60, approved: true },
+      { id: null, title: 'Nova', estimatedMinutes: 20, approved: true },
+    ]);
+    expect(await saveActivityPlan(testDb.db, userId, activityId, sent)).toEqual({ ok: true });
+    const before = await snapshot();
+
+    const result = await saveActivityPlan(testDb.db, userId, activityId, sent);
+
+    expect(result).toEqual({ ok: false, error: 'plan_outdated' });
     expect(await snapshot()).toEqual(before);
   });
 

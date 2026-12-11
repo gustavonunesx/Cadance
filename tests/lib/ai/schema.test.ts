@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { activityPlanSchema } from '@/lib/activities/schema';
 import { parseProposal } from '@/lib/ai/schema';
 
 const STEP = { title: 'Ler a documentação', estimated_minutes: 60, difficulty: 'leve', confidence: 'alta' };
@@ -55,10 +56,27 @@ describe('parseProposal', () => {
       'dificuldade desconhecida': reply({ steps: [{ ...STEP, difficulty: 'dificil' }] }),
       'confiança desconhecida': reply({ steps: [{ ...STEP, confidence: 'certeza' }] }),
       'sem justificativa': reply({ justification: undefined }),
+      // O Postgres recusa U+0000 em texto (22021): gravar essa proposta derrubaria o cadastro.
+      'U+0000 no título': reply({ steps: [STEP, { ...STEP, title: 'Ler\u0000 os guias' }] }),
+      'U+0000 na justificativa': reply({ justification: 'Divisão\u0000 em etapas.' }),
     };
 
     for (const [label, text] of Object.entries(invalid)) expect(parseProposal(text), label).toBeNull();
     expect(parseProposal(reply({ steps: steps(20) }))?.steps).toHaveLength(20);
+  });
+
+  it('corta o título de etapa no limite da revisão (200 caracteres), sem partir um emoji', () => {
+    const long = ['b'.repeat(250), `${'a'.repeat(199)}😀😀`, `${'c'.repeat(199)} depois do limite`];
+
+    const proposal = parseProposal(reply({ steps: long.map((title) => ({ ...STEP, title })) }));
+    const titles = proposal?.steps.map((step) => step.title) ?? [];
+
+    expect(titles).toEqual(['b'.repeat(200), `${'a'.repeat(199)}😀`, 'c'.repeat(199)]);
+    // É o mesmo limite que o `activityPlanSchema` cobra: sem o corte, a revisão não salvaria.
+    const steps = titles.map((title) => ({ id: null, title, estimatedMinutes: 60, approved: true }));
+    expect(activityPlanSchema.safeParse({ priority: 'media', deadline: null, loadedStepIds: [], steps }).error).toBe(
+      undefined,
+    );
   });
 
   it('trata justificativa em branco como ausente e ignora chaves extras', () => {

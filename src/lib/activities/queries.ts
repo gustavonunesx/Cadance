@@ -99,11 +99,17 @@ export async function getActivityWithSteps(
 
 export type SavePlanResult =
   | { ok: true }
-  | { ok: false; error: 'activity_not_found' | 'step_not_found' | 'step_has_execution' };
+  | { ok: false; error: 'activity_not_found' | 'plan_outdated' | 'step_not_found' | 'step_has_execution' };
 
 /**
  * Grava o plano aprovado (A8): prioridade, prazo e as etapas na ordem dada. Posse conferida na mesma transação que
  * grava; qualquer recusa acontece antes da primeira escrita, então nada é gravado pela metade.
+ *
+ * O que a tela manda em `loadedStepIds`: os ids de **todas** as etapas que a atividade tinha quando o formulário foi
+ * carregado, inclusive as que o dono removeu no rascunho, guardados junto com o rascunho (e não relidos de props mais
+ * novas). Etapa no banco fora dessa lista foi criada depois, por exemplo em outro aparelho: `plan_outdated`, em vez de
+ * apagá-la. Etapa nova vai com `id: null` e só ganha id no banco, então depois de salvar a tela recarrega os ids
+ * (rascunho e lista); sem isso, o próximo salvamento volta `plan_outdated`.
  */
 export async function saveActivityPlan(
   db: Database,
@@ -128,6 +134,9 @@ export async function saveActivityPlan(
       .from(activitySteps)
       .where(and(eq(activitySteps.activityId, activityId), eq(activitySteps.userId, userId)))
       .for('update');
+    // Antes das outras recusas: quem não conhece a etapa não pode nem apagá-la nem ouvir que ela tem tempo registrado.
+    const loadedIds = new Set(plan.loadedStepIds);
+    if (current.some((step) => !loadedIds.has(step.id))) return { ok: false, error: 'plan_outdated' };
     const currentById = new Map(current.map((step) => [step.id, step]));
     const keptIds = new Set(plan.steps.flatMap((step) => (step.id === null ? [] : [step.id])));
     if ([...keptIds].some((id) => !currentById.has(id))) return { ok: false, error: 'step_not_found' };
