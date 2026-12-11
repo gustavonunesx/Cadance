@@ -3,7 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { asc } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { redirect } from 'next/navigation';
-import { shouldSuggestConclusion, toDraft, toPlanPayload } from '@/app/atividades/[id]/plan-review';
+import { shouldSuggestConclusion, toDraft, toPlanPayload } from '@/app/atividades/[id]/plan-draft';
 import { changeActivityStatus, savePlan } from '@/app/atividades/actions';
 import { getActivityWithSteps } from '@/lib/activities/queries';
 import type { ActivityWithSteps } from '@/lib/activities/types';
