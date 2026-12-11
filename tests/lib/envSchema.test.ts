@@ -36,4 +36,17 @@ describe('parseEnv', () => {
   it('recusa DATABASE_URL que não é uma URL do Postgres', () => {
     expect(messageOf({ ...VALID_ENV, DATABASE_URL: 'mysql://usuario:senha@host:3306/banco' })).toContain('postgres');
   });
+
+  it('aceita o ambiente sem ANTHROPIC_API_KEY (a chave da IA é opcional)', () => {
+    expect(parseEnv(VALID_ENV).ANTHROPIC_API_KEY).toBeUndefined();
+  });
+
+  it('trata ANTHROPIC_API_KEY vazia ou só com espaços como ausente', () => {
+    expect(parseEnv({ ...VALID_ENV, ANTHROPIC_API_KEY: '' }).ANTHROPIC_API_KEY).toBeUndefined();
+    expect(parseEnv({ ...VALID_ENV, ANTHROPIC_API_KEY: '   ' }).ANTHROPIC_API_KEY).toBeUndefined();
+  });
+
+  it('apara os espaços em volta de ANTHROPIC_API_KEY', () => {
+    expect(parseEnv({ ...VALID_ENV, ANTHROPIC_API_KEY: ' sk-ant-teste ' }).ANTHROPIC_API_KEY).toBe('sk-ant-teste');
+  });
 });

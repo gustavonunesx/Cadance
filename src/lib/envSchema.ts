@@ -29,6 +29,8 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.url({ error: 'BETTER_AUTH_URL deve ser uma URL (ex.: http://localhost:3000).' }),
   RESEND_API_KEY: requiredString('RESEND_API_KEY'),
   EMAIL_FROM: requiredString('EMAIL_FROM'),
+  // Opcional (A4): sem chave, o cadastro usa a proposta manual e o login segue funcionando.
+  ANTHROPIC_API_KEY: z.string().optional().transform((value) => value?.trim() || undefined),
 });
 
 export type Env = z.infer<typeof envSchema>;

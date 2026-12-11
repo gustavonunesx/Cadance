@@ -17,7 +17,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "auth:schema": "npx -y auth@1.7.28 generate --config scripts/auth-cli.ts --output src/lib/db/auth-schema.ts --yes",
-    "create-user": "tsx --env-file=.env.local scripts/create-user.ts"
+    "create-user": "tsx --env-file=.env.local scripts/create-user.ts",
+    "ai:try": "tsx --env-file=.env.local scripts/try-proposal.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.18.0",
