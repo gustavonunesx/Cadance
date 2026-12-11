@@ -23,14 +23,24 @@ commita por tarefa e envia. Revisão independente por onda (um revisor, veredito
 | Tarefa | Estado | Commit | Testes ao fim | Observações |
 | --- | --- | --- | --- | --- |
 | T1 domínio puro + SDK | feita (2026-12-10) | `e3e507e` | 250 | V8 ok. `optionalText` exportado de `activities/schema.ts` para o `note` da T5; mensagens pt-BR extras como copy provisória |
-| T2 proposta da IA | feita; revisão em andamento | `8a4d90f` | 306 | V1, V2 ok. V3 (chamada real) é do ambiente do dono: `npm run ai:try`. Título de etapa > 200 caracteres passa na validação (corrigir) |
-| T3 planejamento puro | feita; revisão em andamento | `3a01f4d` | 306 | V9 ok. Etapa desaprovada com tempo registrado entra em "aguardam aprovação" (corrigir) |
-| T4 banco | feita; revisão em andamento | `b3a0bd3` | 306 | V4–V7 ok no PGlite. `saveActivityPlan` também trava as etapas (corrida com registro). A tela valida o `[id]` com `z.uuid()`. V10 (Railway) é do dono |
-| T5 registro de execução | pendente | | | |
-| T6 lista e cadastro | pendente | | | |
+| T2 proposta da IA | feita; revisada | `8a4d90f` | 306 | V1, V2 ok. V3 (chamada real) é do ambiente do dono: `npm run ai:try` |
+| T3 planejamento puro | feita; revisada | `3a01f4d` | 306 | V9 ok |
+| T4 banco | feita; revisada | `b3a0bd3` | 306 | V4–V7 ok no PGlite. `saveActivityPlan` também trava as etapas. A tela valida o `[id]` com `z.uuid()`. V10 (Railway) é do dono |
+| Correções da revisão T1–T4 | feitas (sem crítico/alto) | `507bb72` | | Ver "Notas" |
+| T5 registro de execução | feita; revisão pendente | `c824827` | 349 | `reason` e `note` obrigatórios no payload (nulos quando vazios); `sessionKey` nova a cada abertura do formulário; erro do banco é lançado |
+| T6 lista e cadastro | feita; revisão pendente | `1de1d0d` | 349 | build ok. Espera da IA pode passar de 90 s (conferir `maxDuration` no deploy) |
 | T7 revisão e aprovação | pendente | | | |
 | T8 tela Hoje | pendente | | | |
 | T9 registrar no Hoje | pendente | | | |
 | T10 preparo e roteiro (ambiente do dono) | pendente | | | |
 
 Baseline na worktree: 233 testes e typecheck verdes.
+
+## Notas
+
+- Revisão T1–T4 (2026-12-10): corrigidos o formulário desatualizado que apagava etapas (o
+  plano agora manda `loadedStepIds` e recusa com `plan_outdated`), U+0000 e título longo vindos
+  da IA, prazo antes de 2000, alertas só de atividades ativas e "aguardam aprovação" sem as
+  etapas tiradas de propósito.
+- **Aberto:** formulário desatualizado ainda sobrescreve edições feitas em outro aparelho nas
+  etapas que já existiam, na prioridade e no prazo (mesmo risco aceito na Rotina).
