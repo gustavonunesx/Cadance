@@ -4,6 +4,7 @@ import { formatDuration } from '@/lib/availability/format';
 import { APP_TIME_ZONE } from '@/lib/dates';
 import type { TodayBlock, TodayPeriod } from '@/lib/planning';
 import type { Period } from '@/lib/scheduler';
+import { BlockActions } from './block-actions';
 
 // LAYOUT PROVISÓRIO e COPY PROVISÓRIA — confirmar com o dono (P16).
 const PERIOD_LABELS: Record<Period, string> = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
@@ -23,7 +24,7 @@ function Duration({ minutes }: { minutes: number }): JSX.Element {
 }
 
 function BlockItem({ block }: { block: TodayBlock }): JSX.Element {
-  const { source, stepTitle, activityTitle, minutes } = block;
+  const { source, stepId, stepTitle, activityTitle, minutes } = block;
   return (
     <li data-source={source} className="rounded-[14px] border border-border bg-card px-3.5 py-3">
       <div className="flex items-start justify-between gap-3">
@@ -33,6 +34,7 @@ function BlockItem({ block }: { block: TodayBlock }): JSX.Element {
         </div>
         <Duration minutes={minutes} />
       </div>
+      <BlockActions stepId={stepId} stepTitle={stepTitle} blockMinutes={minutes} />
     </li>
   );
 }
