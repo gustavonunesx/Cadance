@@ -7,8 +7,13 @@
 
 ## Onde paramos (2026-12-11)
 
-- **Tarefas 1–9 feitas, revisadas e corrigidas.** `npm run test` = 462; lint, typecheck e build
-  (com valores falsos) verdes; `db:generate` sem nada a migrar; `src/lib/scheduler/` intocado.
+- **Tarefas 1–9 feitas, revisadas e corrigidas.** `npm run test` = 485 (2026-12-15); lint e
+  typecheck verdes; build (com valores falsos) verde em 2026-12-11, não rodado de novo;
+  `db:generate` sem nada a migrar; `src/lib/scheduler/` intocado.
+- **Memória:** a máquina tem 8 GB e cerca de 1 GB livre. Nesta worktree rode
+  `npm run test '--' --maxWorkers=2 --testTimeout=30000 --hookTimeout=30000` (esses limites
+  estão no `vitest.config.ts` da `feat/perfil-de-rotina` e chegam aqui com o merge) e uma suíte
+  por vez.
 - **Falta só o que depende do dono** (T10, Steps 2 e 3): `npm run db:migrate` (0001–0003),
   `npm run ai:try` com a chave, e o "Roteiro manual das Atividades" do `README.md`.
   Nesta worktree o `.env.local` não existe (o git o ignora): copie o da pasta principal
@@ -16,8 +21,8 @@
   chave da IA é opcional (`ANTHROPIC_API_KEY`); sem ela a atividade nasce com uma etapa manual.
 - **Decisão do dono (2026-12-15):** P1–P16 do plano ficam com os defaults, todos já
   implementados. Não perguntar de novo.
-- **Antes do PR:** as 3 correções de "Revisão da branch inteira (2026-12-15)", no fim deste
-  arquivo. Depois: PR `feat/atividades` → `main`, **depois** do PR do Perfil de rotina
+- As 3 correções da "Revisão da branch inteira (2026-12-15)" (fim deste arquivo) estão feitas
+  em `0291be7`. Falta o PR `feat/atividades` → `main`, **depois** do PR do Perfil de rotina
   (mergeado com "Create a merge commit", não squash).
 
 ## Autorização (dono, 2026-12-10: "sim, pode implementar enquanto eu faço a minha parte")
@@ -74,7 +79,8 @@ ação e toda consulta filtram por usuário; `actual_minutes` só sobe por `+ N`
 do log; as migrations 0001–0003 só criam objetos novos; `src/lib/scheduler/` está intocado e
 nada que não foi aprovado chega ao scheduler.
 
-**Corrigir antes do PR** (o 1 é médio; os outros, baixos, mas visíveis ou de integridade):
+**Corrigidos em `0291be7`** (o 1 era médio; os outros, baixos, mas visíveis ou de integridade;
+485 testes):
 
 1. Cobertura da tela Hoje. Nenhum teste monta `src/app/hoje/page.tsx`, `alerts-panel.tsx` nem
    `today-view.tsx`; o "hoje" em America/Sao_Paulo só é garantido por um comentário (trocar por
