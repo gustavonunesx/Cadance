@@ -9,8 +9,8 @@
 
 - **Tarefas 1–9 feitas, revisadas e corrigidas; IA trocada para a OpenAI.** Testes, lint e
   typecheck verdes (contagem em "Revisão final (2026-12-15)", no fim); `db:generate` sem nada a
-  migrar; `src/lib/scheduler/` intocado; build (com valores falsos) verde em 2026-12-11 e **não
-  rodado de novo**: rodar `npm run build` com o `dev` parado antes de mergear.
+  migrar; `src/lib/scheduler/` intocado; `npm run build` (valores falsos) verde em 2026-12-15,
+  depois da troca da IA e das correções (28 s, todas as rotas compilam).
 - **Memória:** a máquina tem 8 GB, e com um programa pesado aberto (um jogo chegou a 15 GB de
   memória comprometida) sobram menos de 2 GB: a suíte morre com `Zone allocation failed`.
   Aqui o `npm run test` já usa 1 worker e prazos de 30 s (`vitest.config.ts`, vindo do Perfil);
@@ -28,9 +28,10 @@
   7.74.1, API Responses, `gpt-6.2-sol`, `OPENAI_API_KEY`; constante `PROPOSAL_MODEL` em
   `src/lib/ai/request.ts`: se o log mostrar `erro da API (HTTP 4xx)`, troque o modelo).
 - **Git:** o PR #4 do Perfil de rotina foi mergeado na `main` (`7d5bf1f`, com "Create a merge
-  commit") e a `main` já foi juntada aqui (`914b926`). Falta o PR `feat/atividades` → `main`
-  (também com "Create a merge commit") e, nele, atualizar o `CLAUDE.md` ("Atividades
-  mergeada"). A revisão final (troca da IA e 3 correções) está no fim deste arquivo.
+  commit") e a `main` já foi juntada aqui (`914b926`). O PR #5 (`feat/atividades` → `main`)
+  está aberto, para mergear também com "Create a merge commit"; o `CLAUDE.md` já descreve o
+  estado de depois do merge. A revisão final (troca da IA e 3 correções) está no fim deste
+  arquivo.
 
 ## Autorização (dono, 2026-12-10: "sim, pode implementar enquanto eu faço a minha parte")
 
@@ -144,5 +145,6 @@ lint e typecheck verdes.
   (cai na proposta manual); `maxDuration` (a espera da IA chega a uns 3 minutos: definir no
   deploy, >= 180 s, e anotar a latência real do `ai:try`; os 45 s por tentativa vieram do
   Sonnet).
-- **Não verificado:** `npm run build` depois da troca (rodar com o `dev` parado); latência
-  real da API; contraste de `text-warning` sobre `bg-warning/15` e leitor de tela.
+- **Verificado depois da revisão:** `npm run build` verde em 2026-12-15 (valores falsos, 28 s).
+- **Não verificado:** latência real da API; contraste de `text-warning` sobre `bg-warning/15` e
+  leitor de tela.

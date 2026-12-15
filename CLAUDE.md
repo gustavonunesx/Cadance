@@ -4,8 +4,9 @@
 > bloated memory gets ignored. Put hard guarantees in hooks, not prose.
 
 ## ⚠️ Current state (2026-12-15) — read first
-- **Resume here:** `docs/superpowers/handoffs/2026-11-27-execucao-perfil-de-rotina.md`
-  (per-task progress, how to continue, decisions of 2026-12-15). Plans:
+- **Resume here:** `docs/superpowers/handoffs/2026-12-10-execucao-atividades.md` (state of
+  2026-12-15 and what is left before a public deploy) and, for the decisions of that day,
+  `docs/superpowers/handoffs/2026-11-27-execucao-perfil-de-rotina.md`. Plans:
   `docs/superpowers/plans/2026-11-27-perfil-de-rotina.md` and
   `docs/superpowers/plans/2026-12-07-atividades-e-planejamento-ia.md`.
 - **Owner decisions that override the text below and `PRD_Cadence.md`:** DB = Postgres on
@@ -14,12 +15,12 @@
   hand and the AI proposes steps + estimate, and nothing reaches the scheduler without owner
   approval (`docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md`);
   PRD §4 and §8 are superseded; `availability.user_id` has an FK to the login `user` table.
-- **State:** "Perfil de rotina" is merged into `main` (PR #4) and verified with the real login.
-  "Atividades" (`feat/atividades`, worktree `..\Cadance-atividades`) has tasks 1–9 implemented
-  and reviewed, with the AI switched to OpenAI (2026-12-15; the real call worked in `ai:try`);
-  it waits for the owner's manual test, then a final review and its PR (its own handoff lives
-  on that branch). Implementers do not commit; the controller commits after
-  test/lint/typecheck (+ review).
+- **State:** "Perfil de rotina" (PR #4) and "Atividades" (PR #5) are merged into `main`: login,
+  Rotina, Hoje and Atividades, with the AI on OpenAI (`gpt-6.2-sol`), reviewed by independent
+  reviewers and checked with the real database, e-mail and AI. Hoje and Atividades have a
+  provisional layout (only Rotina has an approved mockup). Next: a design/navigation pass
+  (mockup → owner approval → code) and the pre-deploy list in the Atividades handoff.
+  Implementers do not commit; the controller commits after test/lint/typecheck (+ review).
 - **Environment:** run `npm`/`npx` in PowerShell (a hook rewrites Bash); the dev machine has no
   global git identity (commit with `git -c user.name=… -c user.email=…` copied from
   `git log -1 --format='%an %ae'`); `code-reviewer`/`frontend-developer` agents and
@@ -116,11 +117,10 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
 ## Architecture map
 <!-- AI-ENRICH: analyze file tree and key source dirs, describe module responsibilities and relationships, replace this section -->
 
-> **Built so far:** `src/lib/scheduler/` and Perfil de rotina (magic-link login + `rotina`
-> screen; verified with the real login and the Railway DB on 2026-12-15). Implemented but not
-> merged, on `feat/atividades`: `src/lib/{activities,planning,execution,ai}/`, `src/lib/dates.ts`
-> and the `hoje` and `atividades` screens (see "Current state").
-> Everything else below is still planned.
+> **Built so far:** `src/lib/scheduler/`, Perfil de rotina (magic-link login + `rotina` screen)
+> and Atividades (`src/lib/{activities,planning,execution,ai}/`, `src/lib/dates.ts`, the `hoje`
+> and `atividades` screens with a provisional layout), checked with the real database on
+> 2026-12-15 (see "Current state"). Everything else below is still planned.
 
 - `src/app/` — App Router, one folder per PRD screen: `hoje` (main), `cronograma`,
   `foco`, `projetos`, `rotina`, `importar` (cancelled), plus `login` (see "Current state").
@@ -132,7 +132,7 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
 - `src/lib/ai/` — OpenAI API (Responses, `gpt-6.2-sol`), estimation only, Zod-validated
   (nullable `estimated_minutes`, `difficulty`, `confidence`). Never schedules. Scope is
   redefined by the Atividades spec (proposes steps + estimate + confidence, the owner
-  approves) — built on `feat/atividades` (not merged).
+  approves).
 - `src/lib/db/` — Drizzle schema + Railway Postgres client (migrations in `drizzle/`).
   Server-side only (no browser access to the DB).
 - `src/lib/auth/` — Better Auth (magic link). `requireUser()` gates pages and every Server
@@ -155,8 +155,8 @@ Specs, read before implementing:
   (login + Rotina screen); implemented and merged (PR #4).
 - `docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md` — approved by
   the owner; replaces the `.md` import. Plan:
-  `docs/superpowers/plans/2026-12-07-atividades-e-planejamento-ia.md`; implemented on
-  `feat/atividades`.
+  `docs/superpowers/plans/2026-12-07-atividades-e-planejamento-ia.md`; implemented and
+  merged (PR #5).
 
 ## Conventions
 <!-- AI-ENRICH: detect project-specific patterns from source files; replace the placeholder below with 4-7 concrete, project-specific conventions. Keep each convention to 1-2 lines; if one needs more detail, move the detail to a path-scoped rule in .claude/rules/ (paths: frontmatter) and keep a one-line pointer here — CLAUDE.md loads every session, rules load lazily. Leave the "## Behavioral guidelines" and "## Engineering rules" sections untouched — those are fixed and must survive enrichment. -->
