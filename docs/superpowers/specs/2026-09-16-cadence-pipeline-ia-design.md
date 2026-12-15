@@ -253,7 +253,7 @@ Mantida do PRD §9, com um passo 0 e uma troca de ordem.
 
 | # | O quê | Verificação |
 | --- | --- | --- |
-| 0 | Scaffold: Next.js 15, Tailwind/shadcn, Vitest, alias `@`, Supabase | `npm run test`, `lint`, `typecheck` verdes |
+| 0 | Scaffold: Next.js 15, Tailwind/shadcn, Vitest, alias `@`, Postgres (Railway) | `npm run test`, `lint`, `typecheck` verdes |
 | 1 | **Scheduler guiado pelos testes** — mover `generateSchedule.test.ts` para `tests/lib/scheduler/` | suíte inteira verde |
 | 2 | Testes das lacunas do §6 acima | verdes |
 | 3 | Perfil de rotina (PRD 1) | disponibilidade grava e lê |
