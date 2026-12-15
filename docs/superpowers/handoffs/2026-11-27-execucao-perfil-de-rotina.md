@@ -9,8 +9,8 @@
 ## Onde paramos (2026-12-15)
 
 - T1 a T5 feitas e enviadas; na T6 faltam só os Steps 2 e 3. A branch inteira foi revisada e
-  os achados corrigidos. `npm run test` = 233, lint e typecheck verdes (reconferidos em
-  2026-12-15); build verde em 2026-12-11.
+  os achados corrigidos. `npm run test` = 243, lint e typecheck verdes (2026-12-15); build
+  verde em 2026-12-11 (não rodado de novo depois das correções de 2026-12-15).
 - **Ambiente pronto:** `.env.local` preenchido pelo dono; `db:migrate` aplicado (TLS 1.3;
   V9 e V13 ok); usuário do dono criado (**não rodar `create-user` de novo**); contra o banco
   real, os redirecionamentos sem cookie e com cookie inválido conferem (resto do V7).
@@ -23,6 +23,11 @@
   `feat/atividades`, numa worktree ao lado desta pasta (`..\Cadance-atividades`). Falta o que
   depende do dono; ver `docs/superpowers/handoffs/2026-12-10-execucao-atividades.md`
   **naquela** branch. O PR dela vem depois do desta.
+- **Revisão independente dos 2 últimos commits de código (2026-12-15):** aprova com ajustes,
+  sem crítico nem alto. Corrigido em `4be2ed8`: o log da biblioteca de login não traz mais o
+  token, a consulta nem o endereço do banco (risco 17 fechado); o código do erro do banco sai
+  também sem `cause`; e há teste ligando o `SessionRefresh` à rota e ao layout. Aceito: aba
+  visível por mais de 7 dias sem recarregar não renova a sessão.
 - **Decisão delegada (2026-12-15):** o dono pediu que a sessão decidisse o resto; ver
   "Decisões de 2026-12-15". Resumo: abrir já o PR `feat/perfil-de-rotina` → `main` (o que
   sobrou do roteiro vira checklist pré-deploy); testar as Atividades na worktree; riscos 16 e
@@ -46,9 +51,10 @@ continuam só com aprovação explícita dele.
    evitam registro duplicado.
 3. **Copy provisória** (login, e-mail, erro, Hoje, Atividades) fica como está, marcada
    `COPY PROVISÓRIA`; uma revisão de texto única quando as telas existirem.
-4. **Riscos 16 e 17, TLS sem validar o certificado, hospedagem e `maxDuration` da IA** ficam
-   para uma fatia "pré-deploy", antes de qualquer publicação. A latência medida no PC (Brasil)
-   contra o banco (EUA) não representa o deploy: o Step 3 da T6 vira medida no deploy.
+4. **Risco 16, TLS sem validar o certificado, hospedagem e `maxDuration` da IA** ficam para
+   uma fatia "pré-deploy", antes de qualquer publicação (o risco 17 foi corrigido no mesmo
+   dia, em `4be2ed8`). A latência medida no PC (Brasil) contra o banco (EUA) não representa o
+   deploy: o Step 3 da T6 vira medida no deploy.
 5. **Atividades:** testar na worktree `..\Cadance-atividades`. As migrations 0001–0003 só
    rodam na Railway com o OK do dono.
 
@@ -102,6 +108,7 @@ continuam só com aprovação explícita dele.
 | T5 tela Rotina | feita; revisão independente: PASS com ajustes (0 bloqueio, 1 maior corrigido, menores corrigidos) (2026-12-03) | `f3757fa` + `17c3fbc` (correções) | 225 | Step 6 (verificação manual) passou para o roteiro do README. Ver "Notas de execução (T5)" |
 | T6 README (preparo + roteiro manual) | **parcial:** Steps 1 (README), 4 (`npm audit`) e 5 (`CLAUDE.md`, aprovado em 2026-12-07) feitos; Step 2: entrada pelo link e persistência conferidas pelo dono em 2026-12-15, o resto do roteiro vira checklist pré-deploy; Step 3 (latência): medir no deploy | — | 225 | já dá para abrir o PR para a `main` (ver "Decisões de 2026-12-15") |
 | Revisão da branch inteira (antes do PR) | feita; achados corrigidos (2026-12-08) | `3604901` + `8c7ffc7` | 233 | ver "Revisão da branch inteira" |
+| Revisão dos 2 commits pós-revisão | feita; aprova com ajustes (0 crítico/alto, 1 médio, 3 baixos): 3 corrigidos, 1 aceito (2026-12-15) | `4be2ed8` + `fca0472` (Vitest) | 243 | ver "Revisão dos commits pós-revisão (2026-12-15)" |
 
 ## Processo por tarefa (série)
 
@@ -126,10 +133,10 @@ continuam só com aprovação explícita dele.
 
 1. Aprovar a copy provisória (login, e-mail, `src/app/error.tsx`, Hoje e Atividades) numa
    única passada, quando as telas das Atividades existirem.
-2. **Antes do deploy público** (achados das revisões da T4; plano, "Riscos" 16 e 17): o limite
-   de 3 links não é atômico (25 pedidos simultâneos mandaram 25 e-mails) e não há teto
-   diário; e, com o banco fora, o token de sessão pode ir para o log do servidor. Também:
-   hospedagem, TLS sem validar o certificado e a latência (T6, Step 3).
+2. **Antes do deploy público** (achado das revisões da T4; plano, "Riscos" 16): o limite de 3
+   links não é atômico (25 pedidos simultâneos mandaram 25 e-mails) e não há teto diário.
+   Também: hospedagem, TLS sem validar o certificado e a latência (T6, Step 3). O risco 17
+   (token no log com o banco fora) foi fechado em `4be2ed8`.
 3. O que sobrou do roteiro manual do `README.md` (checklist pré-deploy).
 4. Atividades: ver o handoff daquela branch (migrations 0001–0003, chave da IA e roteiro).
 
@@ -153,6 +160,10 @@ continuam só com aprovação explícita dele.
 - `npm run build` sem `.env.local` compila e falha em "Collecting page data" (o `env.ts`
   lança). Para só validar o build, defina valores falsos para as 5 variáveis no próprio
   processo do PowerShell (`$env:DATABASE_URL=…`).
+- **Memória:** a máquina tem 8 GB e costuma ter cerca de 1 GB livre. Duas suítes ao mesmo
+  tempo (inclusive o hook de verificação rodando enquanto um subagente testa) estouram a
+  memória (`Zone allocation failed`). O `vitest.config.ts` limita a 2 workers e usa prazos de
+  30 s; rode uma suíte por vez.
 - Superados por este arquivo: PRD §4/§8, pipeline design §3, parte do STATUS, e
   o "nada de plano, código ou instalação" do handoff de 2026-11-17.
 
@@ -290,7 +301,27 @@ Revisor independente sobre `main...HEAD`: sem bloqueio de segurança. Corrigido 
 - README: o que fazer se o link não chegar, passos do roteiro que não funcionavam e um passo
   novo para conferir a renovação (só se vê com banco real, no dia seguinte).
 - Node mínimo 22.13.
-- Com o banco fora, a chamada do `SessionRefresh` soma uma linha com o token ao log (risco 17).
+- Com o banco fora, a chamada do `SessionRefresh` somava o token ao log (risco 17); fechado em
+  2026-12-15 (abaixo).
+
+## Revisão dos commits pós-revisão (2026-12-15)
+
+Revisor independente sobre `8ea2469..HEAD` (os commits `3604901` e `8c7ffc7`): **aprova com
+ajustes**, sem crítico nem alto. Conferem: só 2 leituras de sessão no servidor, ambas com
+`disableRefresh: true`; o `SessionRefresh` sem laço, com cleanup, com 2 abas, sem rede e com
+cookie `Secure` e prefixo em https; os logs do `db:migrate`.
+
+1. [médio] Com o banco fora, o log padrão da biblioteca imprimia o erro inteiro do Drizzle
+   (SQL, `params` com o token cru da sessão, host e porta), a cada carga de página e volta à
+   aba (não "uma linha"). Corrigido: `logger.log` próprio em `createAuth` (erro vira nome e
+   código, objeto vira "[objeto omitido]"), com teste de banco morto e cookie válido.
+2. [baixo] `describeDbError` só lia o código do `cause`, e `db.transaction()` com o banco fora
+   lança sem `cause`. Corrigido (`codeOf(error.cause) ?? codeOf(error)`).
+3. [baixo] Nenhum teste ligava o `SessionRefresh` à rota nem ao layout: o bug original (cookie
+   morre no 7º dia) voltaria sem aviso. Corrigido: `SESSION_REFRESH_PATH` compartilhada com o
+   teste da rota, testes do componente e do layout.
+4. [baixo, aceito] Aba visível por mais de 7 dias sem recarregar nem sair de vista não renova;
+   no 8º dia o Salvar manda ao login.
 
 ## Depois do Perfil de rotina
 
