@@ -10,10 +10,11 @@
 - **Tarefas 1–9 feitas, revisadas e corrigidas.** `npm run test` = 485 (2026-12-15); lint e
   typecheck verdes; build (com valores falsos) verde em 2026-12-11, não rodado de novo;
   `db:generate` sem nada a migrar; `src/lib/scheduler/` intocado.
-- **Memória:** a máquina tem 8 GB e cerca de 1 GB livre. Nesta worktree rode
-  `npm run test '--' --maxWorkers=2 --testTimeout=30000 --hookTimeout=30000` (esses limites
-  estão no `vitest.config.ts` da `feat/perfil-de-rotina` e chegam aqui com o merge) e uma suíte
-  por vez.
+- **Memória:** a máquina tem 8 GB, e com um programa pesado aberto (um jogo chegou a 15 GB de
+  memória comprometida) sobram menos de 2 GB: a suíte morre com `Zone allocation failed`.
+  Nesta worktree rode `npm run test '--' --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000`
+  (esses limites estão no `vitest.config.ts` da `feat/perfil-de-rotina` e chegam aqui com o
+  merge) e uma suíte por vez; com memória sobrando, `--maxWorkers=4`.
 - **Falta só o que depende do dono** (T10, Steps 2 e 3): `npm run db:migrate` (0001–0003),
   `npm run ai:try` com a chave, e o "Roteiro manual das Atividades" do `README.md`.
   Nesta worktree o `.env.local` não existe (o git o ignora): copie o da pasta principal
