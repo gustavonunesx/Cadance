@@ -160,10 +160,13 @@ continuam só com aprovação explícita dele.
 - `npm run build` sem `.env.local` compila e falha em "Collecting page data" (o `env.ts`
   lança). Para só validar o build, defina valores falsos para as 5 variáveis no próprio
   processo do PowerShell (`$env:DATABASE_URL=…`).
-- **Memória:** a máquina tem 8 GB e costuma ter cerca de 1 GB livre. Duas suítes ao mesmo
-  tempo (inclusive o hook de verificação rodando enquanto um subagente testa) estouram a
-  memória (`Zone allocation failed`). O `vitest.config.ts` limita a 2 workers e usa prazos de
-  30 s; rode uma suíte por vez.
+- **Memória:** a máquina tem 8 GB (cerca de 1 GB livre). O que estoura é a memória comprometida
+  do Windows (RAM + arquivo de paginação): com um programa pesado aberto (um jogo chegou a
+  15 GB) sobram menos de 2 GB e a suíte morre com `Zone allocation failed`; duas suítes ao
+  mesmo tempo (inclusive o hook de verificação rodando enquanto um subagente testa) também.
+  O `vitest.config.ts` usa 1 worker (cerca de 90 s) e prazos de 30 s; rode uma suíte por vez
+  e, com memória sobrando, `npm run test '--' --maxWorkers=4`. Sintoma: "out of memory" sem
+  nenhum teste vermelho.
 - Superados por este arquivo: PRD §4/§8, pipeline design §3, parte do STATUS, e
   o "nada de plano, código ou instalação" do handoff de 2026-11-17.
 
