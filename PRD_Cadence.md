@@ -12,6 +12,7 @@
 > equivalentes de outras seções, como a ordem do §9) **não vale mais**: as atividades são
 > cadastradas à mão e a IA só propõe etapas e estimativa, que o dono aprova antes de o
 > scheduler usá-las (`docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md`).
+> A IA usada é a da OpenAI: onde a seção 6 (Stack) diz Claude API/Sonnet, vale `gpt-6.2-sol`.
 > Em caso de dúvida, vale o `CLAUDE.md`.
 
 ---
