@@ -1,10 +1,10 @@
 # Handoff de execução — Perfil de rotina (2026-11-27)
 
-> **Retome por aqui.** Estado vivo da execução do plano
-> [`docs/superpowers/plans/2026-11-27-perfil-de-rotina.md`](../plans/2026-11-27-perfil-de-rotina.md).
-> Sobre *o que fazer agora*, este arquivo prevalece sobre `docs/STATUS.md` e
-> sobre o handoff de 2026-11-17. Atualize a tabela "Progresso" no mesmo commit
-> de cada tarefa concluída.
+> **Histórico: o Perfil de rotina está mergeado na `main` (PR #4, `7d5bf1f`).** Para o estado atual
+> e o que fazer agora, leia [`2026-12-15-proxima-sessao.md`](2026-12-15-proxima-sessao.md). Este
+> arquivo guarda a execução do plano
+> [`docs/superpowers/plans/2026-11-27-perfil-de-rotina.md`](../plans/2026-11-27-perfil-de-rotina.md)
+> (tarefas, verificações V#, revisões e as decisões de 2026-12-15).
 
 ## Onde paramos (2026-12-15)
 
