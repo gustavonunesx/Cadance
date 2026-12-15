@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { safeRedirectPath } from '@/lib/auth/safeRedirectPath';
 
 const ORIGIN = 'http://localhost:3000';
-const FALLBACK = '/rotina';
+const FALLBACK = '/hoje';
 
 describe('safeRedirectPath', () => {
   it.each([

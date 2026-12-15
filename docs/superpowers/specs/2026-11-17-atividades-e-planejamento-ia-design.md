@@ -19,6 +19,11 @@
 > no mesmo padrão do spec de Perfil de rotina. O modelo de dados e o
 > comportamento não mudaram. As escolhas técnicas novas (Drizzle, autorização no app)
 > são as do Perfil de rotina, **aprovadas pelo dono em 2026-11-27**.
+>
+> **Atualização 2026-12-15 — a IA é a OpenAI (decisão do dono).** Onde esta spec diz Claude
+> ou Sonnet, vale a API da OpenAI (modelo `gpt-6.2-sol`, API Responses, saída estruturada
+> estrita). O comportamento não muda: a IA só propõe etapas e estimativas, o scheduler
+> distribui o tempo e nada entra sem a aprovação do dono.
 
 ## 1. Resumo em linguagem simples
 

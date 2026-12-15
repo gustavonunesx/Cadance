@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 
 /**
  * Redirecionamento OTIMISTA: só olha se o cookie de sessão existe, não se ele vale.
- * Não redireciona `/login` para `/rotina` por existir cookie: com cookie velho isso faria laço com
+ * Não redireciona `/login` para dentro do app por existir cookie: com cookie velho isso faria laço com
  * `requireUser()` — a página `/login` é que consulta a sessão de verdade.
  */
 export function middleware(request: NextRequest): NextResponse {

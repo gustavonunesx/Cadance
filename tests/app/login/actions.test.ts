@@ -115,12 +115,12 @@ describe('requestLoginLink (única Server Action pública)', () => {
     expect(printed).toEqual(['[login] pedido de link não enviado: throttled']);
   });
 
-  it('o destino do link passa por safeRedirectPath: `next` malicioso vira /rotina, o válido é preservado', async () => {
+  it('o destino do link passa por safeRedirectPath: `next` malicioso vira /hoje, o válido é preservado', async () => {
     await requestLoginLink(IDLE, form(OWNER, '//evil.com/x'));
     await requestLoginLink(IDLE, form(OWNER, '/rotina?semana=2'));
     await requestLoginLink(IDLE, form(OWNER, 'https://evil.com'));
 
-    expect(mails.map(callbackOf)).toEqual(['/rotina', '/rotina?semana=2', '/rotina']);
+    expect(mails.map(callbackOf)).toEqual(['/hoje', '/rotina?semana=2', '/hoje']);
   });
 
   it('falha no envio: a resposta é a mesma e o log não traz e-mail, token nem URL', async () => {

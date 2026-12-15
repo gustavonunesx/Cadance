@@ -4,8 +4,9 @@
 > bloated memory gets ignored. Put hard guarantees in hooks, not prose.
 
 ## ⚠️ Current state (2026-12-15) — read first
-- **Resume here:** `docs/superpowers/handoffs/2026-11-27-execucao-perfil-de-rotina.md`
-  (per-task progress, how to continue, decisions of 2026-12-15). Plans:
+- **Resume here:** `docs/superpowers/handoffs/2026-12-10-execucao-atividades.md` (state of
+  2026-12-15 and what is left before a public deploy) and, for the decisions of that day,
+  `docs/superpowers/handoffs/2026-11-27-execucao-perfil-de-rotina.md`. Plans:
   `docs/superpowers/plans/2026-11-27-perfil-de-rotina.md` and
   `docs/superpowers/plans/2026-12-07-atividades-e-planejamento-ia.md`.
 - **Owner decisions that override the text below and `PRD_Cadence.md`:** DB = Postgres on
@@ -14,12 +15,12 @@
   hand and the AI proposes steps + estimate, and nothing reaches the scheduler without owner
   approval (`docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md`);
   PRD §4 and §8 are superseded; `availability.user_id` has an FK to the login `user` table.
-- **State:** "Perfil de rotina" (`feat/perfil-de-rotina`) is code-complete and verified with the
-  real login; its PR to `main` comes next. "Atividades" (`feat/atividades`, worktree
-  `..\Cadance-atividades`) has tasks 1–9 implemented and reviewed and waits for the owner's
-  environment (migrations 0001–0003, API key, manual script; its own handoff lives on that
-  branch). Implementers do not commit; the controller commits after test/lint/typecheck
-  (+ review).
+- **State:** "Perfil de rotina" (PR #4) and "Atividades" (PR #5) are merged into `main`: login,
+  Rotina, Hoje and Atividades, with the AI on OpenAI (`gpt-6.2-sol`), reviewed by independent
+  reviewers and checked with the real database, e-mail and AI. Hoje and Atividades have a
+  provisional layout (only Rotina has an approved mockup). Next: a design/navigation pass
+  (mockup → owner approval → code) and the pre-deploy list in the Atividades handoff.
+  Implementers do not commit; the controller commits after test/lint/typecheck (+ review).
 - **Environment:** run `npm`/`npx` in PowerShell (a hook rewrites Bash); the dev machine has no
   global git identity (commit with `git -c user.name=… -c user.email=…` copied from
   `git log -1 --format='%an %ae'`); `code-reviewer`/`frontend-developer` agents and
@@ -37,7 +38,7 @@
 
 ## Stack
 Next.js 15 (App Router) + React + TypeScript · Tailwind CSS + shadcn/ui ·
-Postgres on Railway (Drizzle) · Better Auth · Resend · Claude API (Sonnet) · Vitest · deployed to Vercel.
+Postgres on Railway (Drizzle) · Better Auth · Resend · OpenAI API (`gpt-6.2-sol`) · Vitest · deployed to Vercel.
 
 Architecture: **single Next.js app**.
 
@@ -116,11 +117,10 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
 ## Architecture map
 <!-- AI-ENRICH: analyze file tree and key source dirs, describe module responsibilities and relationships, replace this section -->
 
-> **Built so far:** `src/lib/scheduler/` and Perfil de rotina (magic-link login + `rotina`
-> screen; verified with the real login and the Railway DB on 2026-12-15). Implemented but not
-> merged, on `feat/atividades`: `src/lib/{activities,planning,execution,ai}/`, `src/lib/dates.ts`
-> and the `hoje` and `atividades` screens (see "Current state").
-> Everything else below is still planned.
+> **Built so far:** `src/lib/scheduler/`, Perfil de rotina (magic-link login + `rotina` screen)
+> and Atividades (`src/lib/{activities,planning,execution,ai}/`, `src/lib/dates.ts`, the `hoje`
+> and `atividades` screens with a provisional layout), checked with the real database on
+> 2026-12-15 (see "Current state"). Everything else below is still planned.
 
 - `src/app/` — App Router, one folder per PRD screen: `hoje` (main), `cronograma`,
   `foco`, `projetos`, `rotina`, `importar` (cancelled), plus `login` (see "Current state").
@@ -129,10 +129,10 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
 - `src/lib/md/` — **CANCELLED**: there will be no `.md` parser (see "Current state").
   Old design: deterministic checklist parser, no AI: each `- [ ]` = one task,
   in file order; the rest of the `.md` is context for the estimate.
-- `src/lib/ai/` — Claude API, estimation only, Zod-validated (`estimated_minutes`,
-  `difficulty`, `needs_clarification`). Never schedules. Scope is redefined by the
-  Atividades spec (proposes steps + estimate + confidence, the owner approves) — built on
-  `feat/atividades` (not merged).
+- `src/lib/ai/` — OpenAI API (Responses, `gpt-6.2-sol`), estimation only, Zod-validated
+  (nullable `estimated_minutes`, `difficulty`, `confidence`). Never schedules. Scope is
+  redefined by the Atividades spec (proposes steps + estimate + confidence, the owner
+  approves).
 - `src/lib/db/` — Drizzle schema + Railway Postgres client (migrations in `drizzle/`).
   Server-side only (no browser access to the DB).
 - `src/lib/auth/` — Better Auth (magic link). `requireUser()` gates pages and every Server
@@ -152,20 +152,20 @@ Specs, read before implementing:
   design (`.md` parser → AI estimation → scheduler); resolves PRD × spec conflicts.
   Its §3 (`.md` → AI) is superseded by the Atividades spec.
 - `docs/superpowers/specs/2026-11-05-perfil-de-rotina-design.md` — Perfil de rotina
-  (login + Rotina screen); implemented, PR to `main` pending.
+  (login + Rotina screen); implemented and merged (PR #4).
 - `docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md` — approved by
   the owner; replaces the `.md` import. Plan:
-  `docs/superpowers/plans/2026-12-07-atividades-e-planejamento-ia.md`; implemented on
-  `feat/atividades`.
+  `docs/superpowers/plans/2026-12-07-atividades-e-planejamento-ia.md`; implemented and
+  merged (PR #5).
 
 ## Conventions
 <!-- AI-ENRICH: detect project-specific patterns from source files; replace the placeholder below with 4-7 concrete, project-specific conventions. Keep each convention to 1-2 lines; if one needs more detail, move the detail to a path-scoped rule in .claude/rules/ (paths: frontmatter) and keep a one-line pointer here — CLAUDE.md loads every session, rules load lazily. Leave the "## Behavioral guidelines" and "## Engineering rules" sections untouched — those are fixed and must survive enrichment. -->
 
 - ⭐ **GOLDEN RULE — the AI estimates, the algorithm distributes. Never invert it.**
   The AI does not parse or split the `.md`: a deterministic parser in `src/lib/md/`
-  turns each `- [ ]` checklist item into one task. The Claude API (`src/lib/ai/`)
+  turns each `- [ ]` checklist item into one task. The OpenAI API (`src/lib/ai/`)
   only estimates those already-extracted tasks (`estimated_minutes`, `difficulty`,
-  `needs_clarification`). Spreading hours across days is deterministic code in
+  `confidence`). Spreading hours across days is deterministic code in
   `src/lib/scheduler/` — never a prompt. Language models get arithmetic wrong, and
   a schedule that over-allocates destroys trust in the whole app. If "just ask the
   AI to build the schedule" starts looking easiest, **stop** — that is the violation.
@@ -186,7 +186,7 @@ Specs, read before implementing:
   `npm run lint` → `npm run typecheck` → only then the next slice. Never build the
   whole app in one pass. Scheduler logic is written test-first.
 - **Never**: show the full task list on the "Hoje" screen (today only) · pack a day
-  to 100% · hide an infeasibility alert · hardcode database/Anthropic credentials (they
+  to 100% · hide an infeasibility alert · hardcode database/OpenAI credentials (they
   live in `.env.local`) · mark a task done with tests, lint or typecheck failing.
 
 ## Engineering rules
@@ -198,7 +198,7 @@ Specs, read before implementing:
 - Never commit secrets; keep them in gitignored env files (`.env`/`.env.local`) — `.claude/settings.local.json` is only for MCP-server credentials referenced by `.mcp.json`.
 - Fix every compilation/syntax/lint error found during a session — regardless of whether you edited the file. Never leave the build broken or label errors "pre-existing, not related".
 - When performing a code review (user requests it or a workflow triggers it), always use `code-reviewer`. (`security-reviewer` and the `uncle-bob-craft` skill are not installed in this project — install the `agents` / `skills` groups via `/aia-harness:init` to use them.)
-- Environment secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `ANTHROPIC_API_KEY`) live in `.env.local` only. All are server-side only — never expose any of them to the client (no `NEXT_PUBLIC_` prefix).
+- Environment secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `OPENAI_API_KEY`) live in `.env.local` only. All are server-side only — never expose any of them to the client (no `NEXT_PUBLIC_` prefix).
 
 @.claude/memory/INSTRUCTIONS.md
 @.claude/memory/MEMORY.md
