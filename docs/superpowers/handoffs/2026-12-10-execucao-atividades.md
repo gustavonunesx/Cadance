@@ -22,6 +22,11 @@
   chave da IA é opcional (`ANTHROPIC_API_KEY`); sem ela a atividade nasce com uma etapa manual.
 - **Decisão do dono (2026-12-15):** P1–P16 do plano ficam com os defaults, todos já
   implementados. Não perguntar de novo.
+- **Decisão do dono (2026-12-15): trocar a IA da Anthropic pela OpenAI** (`openai` 7.74.1, API
+  Responses, `gpt-6.2-sol`, `OPENAI_API_KEY`). Pendente do dono: criar a chave em
+  platform.openai.com, pô-la em `OPENAI_API_KEY` no `.env.local` desta pasta e rodar
+  `npm run ai:try`, que confere o id do modelo e o schema contra a API real. Se a conta não tiver
+  o modelo, o log mostra `erro da API (HTTP 4xx)` e a atividade cai na proposta manual.
 - As 3 correções da "Revisão da branch inteira (2026-12-15)" (fim deste arquivo) estão feitas
   em `0291be7`. O PR #4 do Perfil de rotina foi mergeado na `main` (`7d5bf1f`, com "Create a
   merge commit") e a `main` já foi juntada aqui (`914b926`, só histórico: a árvore não

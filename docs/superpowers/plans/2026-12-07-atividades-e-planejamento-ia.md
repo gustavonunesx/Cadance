@@ -22,6 +22,8 @@
 - `src/lib/db/describeDbError.ts` **já existe**, com teste, e a Rotina e o login já o usam: a T6 só o importa, e o risco 8 deixa de valer para ele.
 - `requireUser()` já lê a sessão com `disableRefresh` e o `SessionRefresh` está no layout raiz: telas novas só precisam chamar `requireUser()`.
 
+**Troca de provedor da IA (2026-12-15, decisão do dono):** a IA passa a ser a **OpenAI**, não a Anthropic. Onde este plano diz Claude, Sonnet 5.5, `@anthropic-ai/sdk`, `ANTHROPIC_API_KEY` ou skill `claude-api`, vale: `openai` 7.74.1 (exata), API Responses, `gpt-6.2-sol` (o "equilíbrio inteligência × custo" da OpenAI; se a conta não tiver acesso, troque a constante `PROPOSAL_MODEL` em `src/lib/ai/request.ts`), `reasoning.effort: 'low'`, saída estruturada estrita (`text.format` `json_schema`), `store: false` e `OPENAI_API_KEY`. A **P11** (fallback de recusa da Anthropic) deixa de existir; recusa e resposta cortada continuam virando proposta manual. O que não muda: a IA só propõe, o scheduler distribui, e só título, categoria e descrição vão no pedido. A troca está nos commits depois de `f30d311`; o texto das tarefas T1–T9 abaixo fica como foi escrito.
+
 ## Decisões herdadas
 
 - **Regra de ouro:** a IA propõe etapas e estimativas; só `src/lib/scheduler/` distribui tempo; nada entra no scheduler sem aprovação do dono (`approved_at`). `src/lib/scheduler/` e `tests/lib/scheduler/` não mudam.
