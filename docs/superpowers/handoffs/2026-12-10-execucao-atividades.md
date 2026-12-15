@@ -1,9 +1,10 @@
 # Handoff de execução — Atividades (2026-12-10 → 2026-12-11)
 
-> **Retome por aqui** o plano
-> [`2026-12-07-atividades-e-planejamento-ia.md`](../plans/2026-12-07-atividades-e-planejamento-ia.md).
-> Branch `feat/atividades`, empilhada sobre `feat/perfil-de-rotina`, trabalhada na worktree
-> `..\Cadance-atividades` (a pasta principal fica para o dono testar o Perfil de rotina).
+> **Histórico: as Atividades estão mergeadas na `main` (PR #5, `ef3aa98`).** Para o estado atual e
+> o que fazer agora, leia [`2026-12-15-proxima-sessao.md`](2026-12-15-proxima-sessao.md). Este
+> arquivo guarda as tarefas, as revisões e as decisões do plano
+> [`2026-12-07-atividades-e-planejamento-ia.md`](../plans/2026-12-07-atividades-e-planejamento-ia.md);
+> a branch `feat/atividades` foi trabalhada na worktree `..\Cadance-atividades`.
 
 ## Onde paramos (2026-12-15)
 
@@ -29,9 +30,8 @@
   `src/lib/ai/request.ts`: se o log mostrar `erro da API (HTTP 4xx)`, troque o modelo).
 - **Git:** o PR #4 do Perfil de rotina foi mergeado na `main` (`7d5bf1f`, com "Create a merge
   commit") e a `main` já foi juntada aqui (`914b926`). O PR #5 (`feat/atividades` → `main`)
-  está aberto, para mergear também com "Create a merge commit"; o `CLAUDE.md` já descreve o
-  estado de depois do merge. A revisão final (troca da IA e 3 correções) está no fim deste
-  arquivo.
+  foi mergeado em 2026-12-15 (`ef3aa98`, com "Create a merge commit"). A revisão final (troca
+  da IA e 3 correções) está no fim deste arquivo.
 
 ## Autorização (dono, 2026-12-10: "sim, pode implementar enquanto eu faço a minha parte")
 

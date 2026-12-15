@@ -4,9 +4,10 @@
 > bloated memory gets ignored. Put hard guarantees in hooks, not prose.
 
 ## ⚠️ Current state (2026-12-15) — read first
-- **Resume here:** `docs/superpowers/handoffs/2026-12-10-execucao-atividades.md` (state of
-  2026-12-15 and what is left before a public deploy) and, for the decisions of that day,
-  `docs/superpowers/handoffs/2026-11-27-execucao-perfil-de-rotina.md`. Plans:
+- **Resume here:** `docs/superpowers/handoffs/2026-12-15-proxima-sessao.md` (state, owner
+  pending items, recommended next step, pre-deploy list, environment traps). The handoffs
+  `2026-11-27-execucao-perfil-de-rotina.md` and `2026-12-10-execucao-atividades.md` are
+  history (tasks, reviews, decisions P1–P16). Plans:
   `docs/superpowers/plans/2026-11-27-perfil-de-rotina.md` and
   `docs/superpowers/plans/2026-12-07-atividades-e-planejamento-ia.md`.
 - **Owner decisions that override the text below and `PRD_Cadence.md`:** DB = Postgres on
@@ -19,8 +20,10 @@
   Rotina, Hoje and Atividades, with the AI on OpenAI (`gpt-6.2-sol`), reviewed by independent
   reviewers and checked with the real database, e-mail and AI. Hoje and Atividades have a
   provisional layout (only Rotina has an approved mockup). Next: a design/navigation pass
-  (mockup → owner approval → code) and the pre-deploy list in the Atividades handoff.
-  Implementers do not commit; the controller commits after test/lint/typecheck (+ review).
+  (mockup → owner approval → code) and the pre-deploy list in the 2026-12-15 handoff. The
+  worktree `..\Cadance-atividades` and the merged feature branches are leftovers (cleanup
+  waits for the owner's OK). Implementers do not commit; the controller commits after
+  test/lint/typecheck (+ review).
 - **Environment:** run `npm`/`npx` in PowerShell (a hook rewrites Bash); the dev machine has no
   global git identity (commit with `git -c user.name=… -c user.email=…` copied from
   `git log -1 --format='%an %ae'`); `code-reviewer`/`frontend-developer` agents and
