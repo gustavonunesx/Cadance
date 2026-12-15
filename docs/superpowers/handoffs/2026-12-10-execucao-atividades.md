@@ -7,8 +7,8 @@
 
 ## Onde paramos (2026-12-11)
 
-- **Tarefas 1–9 feitas, revisadas e corrigidas.** `npm run test` = 485 (2026-12-15); lint e
-  typecheck verdes; build (com valores falsos) verde em 2026-12-11, não rodado de novo;
+- **Tarefas 1–9 feitas, revisadas e corrigidas.** `npm run test` = 495 (2026-12-15, já com a
+  `feat/perfil-de-rotina` juntada; eram 485 antes); lint e typecheck verdes; build (com valores falsos) verde em 2026-12-11, não rodado de novo;
   `db:generate` sem nada a migrar; `src/lib/scheduler/` intocado.
 - **Memória:** a máquina tem 8 GB, e com um programa pesado aberto (um jogo chegou a 15 GB de
   memória comprometida) sobram menos de 2 GB: a suíte morre com `Zone allocation failed`.
@@ -23,8 +23,10 @@
 - **Decisão do dono (2026-12-15):** P1–P16 do plano ficam com os defaults, todos já
   implementados. Não perguntar de novo.
 - As 3 correções da "Revisão da branch inteira (2026-12-15)" (fim deste arquivo) estão feitas
-  em `0291be7`. Falta o PR `feat/atividades` → `main`, **depois** do PR do Perfil de rotina
-  (mergeado com "Create a merge commit", não squash).
+  em `0291be7`. A `feat/perfil-de-rotina` foi juntada aqui (merge `780a53e`, sem conflito).
+  Falta o PR `feat/atividades` → `main`, **depois** do PR do Perfil de rotina (mergeado com
+  "Create a merge commit", não squash); com ele mergeado, junte a `main` aqui (só traz o
+  commit do merge).
 
 ## Autorização (dono, 2026-12-10: "sim, pode implementar enquanto eu faço a minha parte")
 
