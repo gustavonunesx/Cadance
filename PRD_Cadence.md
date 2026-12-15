@@ -7,6 +7,13 @@
 >
 > *(Nome "Cadence" = a cadência/ritmo do trabalho. Pode renomear à vontade.)*
 
+> **Aviso (2026-12-15) — partes superadas por decisão do dono.** O que este PRD diz sobre
+> importar projeto via `.md` e a IA dividir o arquivo em tarefas (§4, §8 e os itens
+> equivalentes de outras seções, como a ordem do §9) **não vale mais**: as atividades são
+> cadastradas à mão e a IA só propõe etapas e estimativa, que o dono aprova antes de o
+> scheduler usá-las (`docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md`).
+> Em caso de dúvida, vale o `CLAUDE.md`.
+
 ---
 
 ## 1. Nome do Projeto

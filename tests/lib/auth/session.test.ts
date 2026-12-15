@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import LoginPage from '@/app/login/page';
+import { SESSION_REFRESH_PATH } from '@/components/session-refresh';
 import { createAuth } from '@/lib/auth/createAuth';
 import { createUser } from '@/lib/auth/createUser';
 import { requireUser } from '@/lib/auth/session';
@@ -34,9 +35,9 @@ function sessionSetCookie(response: Response): string | undefined {
   return response.headers.getSetCookie().find((value) => value.startsWith(SESSION_COOKIE));
 }
 
-/** A chamada que o navegador faz para renovar a sessão (o route handler repassa à biblioteca). */
+/** A chamada que o navegador faz (`SessionRefresh`) para renovar a sessão; o route handler repassa à biblioteca. */
 function browserRenewal(headers: Record<string, string>): Promise<Response> {
-  return auth.handler(new Request(`${BASE_URL}/api/auth/get-session`, { headers }));
+  return auth.handler(new Request(`${BASE_URL}${SESSION_REFRESH_PATH}`, { headers }));
 }
 
 async function sessionExpiry(): Promise<number> {

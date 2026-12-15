@@ -17,6 +17,16 @@ describe('describeDbError (o que de um erro do banco vai para o log)', () => {
     expect(describeDbError(queryError(refused))).toBe('Error (ECONNREFUSED)');
   });
 
+  // `db.transaction()` com o banco fora: o `pg` lança direto, com o código no próprio erro e sem `cause`.
+  it('erro do driver sem causa: traz o código do próprio erro, sem o endereço do banco', () => {
+    const refused = driverError('connect ECONNREFUSED 10.0.0.5:5432', 'ECONNREFUSED');
+
+    const described = describeDbError(refused);
+
+    expect(described).toBe('Error (ECONNREFUSED)');
+    expect(described).not.toContain('10.0.0.5');
+  });
+
   it('nunca repete a mensagem do erro nem a da causa', () => {
     const wrongPassword = driverError('password authentication failed for user "postgres"', '28P01');
 
