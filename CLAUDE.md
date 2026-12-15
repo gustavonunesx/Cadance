@@ -130,7 +130,7 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
   Old design: deterministic checklist parser, no AI: each `- [ ]` = one task,
   in file order; the rest of the `.md` is context for the estimate.
 - `src/lib/ai/` — OpenAI API (Responses, `gpt-6.2-sol`), estimation only, Zod-validated
-  (`estimated_minutes`, `difficulty`, `needs_clarification`). Never schedules. Scope is
+  (nullable `estimated_minutes`, `difficulty`, `confidence`). Never schedules. Scope is
   redefined by the Atividades spec (proposes steps + estimate + confidence, the owner
   approves) — built on `feat/atividades` (not merged).
 - `src/lib/db/` — Drizzle schema + Railway Postgres client (migrations in `drizzle/`).
@@ -165,7 +165,7 @@ Specs, read before implementing:
   The AI does not parse or split the `.md`: a deterministic parser in `src/lib/md/`
   turns each `- [ ]` checklist item into one task. The OpenAI API (`src/lib/ai/`)
   only estimates those already-extracted tasks (`estimated_minutes`, `difficulty`,
-  `needs_clarification`). Spreading hours across days is deterministic code in
+  `confidence`). Spreading hours across days is deterministic code in
   `src/lib/scheduler/` — never a prompt. Language models get arithmetic wrong, and
   a schedule that over-allocates destroys trust in the whole app. If "just ask the
   AI to build the schedule" starts looking easiest, **stop** — that is the violation.

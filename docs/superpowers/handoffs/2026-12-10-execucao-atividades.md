@@ -5,34 +5,32 @@
 > Branch `feat/atividades`, empilhada sobre `feat/perfil-de-rotina`, trabalhada na worktree
 > `..\Cadance-atividades` (a pasta principal fica para o dono testar o Perfil de rotina).
 
-## Onde paramos (2026-12-11)
+## Onde paramos (2026-12-15)
 
-- **Tarefas 1–9 feitas, revisadas e corrigidas.** `npm run test` = 495 (2026-12-15, já com a
-  `feat/perfil-de-rotina` juntada; eram 485 antes); lint e typecheck verdes; build (com valores falsos) verde em 2026-12-11, não rodado de novo;
-  `db:generate` sem nada a migrar; `src/lib/scheduler/` intocado.
+- **Tarefas 1–9 feitas, revisadas e corrigidas; IA trocada para a OpenAI.** Testes, lint e
+  typecheck verdes (contagem em "Revisão final (2026-12-15)", no fim); `db:generate` sem nada a
+  migrar; `src/lib/scheduler/` intocado; build (com valores falsos) verde em 2026-12-11 e **não
+  rodado de novo**: rodar `npm run build` com o `dev` parado antes de mergear.
 - **Memória:** a máquina tem 8 GB, e com um programa pesado aberto (um jogo chegou a 15 GB de
   memória comprometida) sobram menos de 2 GB: a suíte morre com `Zone allocation failed`.
-  Nesta worktree rode `npm run test '--' --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000`
-  (esses limites estão no `vitest.config.ts` da `feat/perfil-de-rotina` e chegam aqui com o
-  merge) e uma suíte por vez; com memória sobrando, `--maxWorkers=4`.
-- **Falta só o que depende do dono** (T10, Steps 2 e 3): `npm run db:migrate` (0001–0003),
-  `npm run ai:try` com a chave, e o "Roteiro manual das Atividades" do `README.md`.
-  Nesta worktree o `.env.local` não existe (o git o ignora): copie o da pasta principal
-  (`Copy-Item ..\Cadance\.env.local .env.local`) e pare o `npm run dev` de lá (porta 3000). A
-  chave da IA é opcional (`ANTHROPIC_API_KEY`); sem ela a atividade nasce com uma etapa manual.
-- **Decisão do dono (2026-12-15):** P1–P16 do plano ficam com os defaults, todos já
-  implementados. Não perguntar de novo.
-- **Decisão do dono (2026-12-15): trocar a IA da Anthropic pela OpenAI** (`openai` 7.74.1, API
-  Responses, `gpt-6.2-sol`, `OPENAI_API_KEY`; commit `61fb18b`, 503 testes). **V3 passou:** o
-  `npm run ai:try` com a chave real devolveu etapas com estimativa, dificuldade e confiança (o
-  dono colou o fim da saída; a latência não foi anotada), então a conta tem o modelo e a OpenAI
-  aceitou o schema estrito. Se um dia aparecer `erro da API (HTTP 4xx)` no log, troque
-  `PROPOSAL_MODEL`. Falta a revisão independente da troca, antes do PR.
-- As 3 correções da "Revisão da branch inteira (2026-12-15)" (fim deste arquivo) estão feitas
-  em `0291be7`. O PR #4 do Perfil de rotina foi mergeado na `main` (`7d5bf1f`, com "Create a
-  merge commit") e a `main` já foi juntada aqui (`914b926`, só histórico: a árvore não
-  mudou, 495 testes). Falta só o PR `feat/atividades` → `main` (e, nele, atualizar o
-  `CLAUDE.md`, que ainda diz "PR do Perfil a seguir"), depois do teste do dono.
+  Aqui o `npm run test` já usa 1 worker e prazos de 30 s (`vitest.config.ts`, vindo do Perfil);
+  rode uma suíte por vez e, com memória sobrando, `npm run test '--' --maxWorkers=4`.
+- **Conferido pelo dono (2026-12-15), com banco, e-mail e IA reais:** `db:migrate` aplicado
+  (0001–0003); `npm run ai:try` com a chave da OpenAI (V3: devolveu etapas com estimativa,
+  dificuldade e confiança; a latência não foi anotada); cadastro de atividades com as etapas
+  propostas pela IA; telas Hoje e Atividades abrindo. Falta o resto do "Roteiro manual das
+  Atividades" do `README.md` (aprovar o plano, registrar sessão, alerta de inviabilidade,
+  pausar, segundo usuário): vai para o checklist pré-deploy.
+- **Layout e textos provisórios** (P16): só a Rotina tem maquete aprovada. A navegação e o
+  design de Hoje e Atividades são a próxima etapa (maquete → aprovação → código).
+- **Decisões do dono (2026-12-15):** P1–P16 do plano ficam com os defaults, todos já
+  implementados (não perguntar de novo). A IA da Anthropic foi trocada pela OpenAI (`openai`
+  7.74.1, API Responses, `gpt-6.2-sol`, `OPENAI_API_KEY`; constante `PROPOSAL_MODEL` em
+  `src/lib/ai/request.ts`: se o log mostrar `erro da API (HTTP 4xx)`, troque o modelo).
+- **Git:** o PR #4 do Perfil de rotina foi mergeado na `main` (`7d5bf1f`, com "Create a merge
+  commit") e a `main` já foi juntada aqui (`914b926`). Falta o PR `feat/atividades` → `main`
+  (também com "Create a merge commit") e, nele, atualizar o `CLAUDE.md` ("Atividades
+  mergeada"). A revisão final (troca da IA e 3 correções) está no fim deste arquivo.
 
 ## Autorização (dono, 2026-12-10: "sim, pode implementar enquanto eu faço a minha parte")
 
@@ -126,3 +124,25 @@ nada que não foi aprovado chega ao scheduler.
 **Não verificado** (precisa do ambiente real): concorrência com duas conexões num Postgres real
 (`for update`, `unique`), migrations na Railway e `pg_trigger_depth()` fora do PGlite, chamada
 real da IA (V1/V3), `maxDuration` no deploy, leitor de tela e contraste.
+
+## Revisão final (2026-12-15)
+
+Revisor independente sobre `0291be7` (3 correções) e `61fb18b` (troca da IA para a OpenAI):
+**aprova com ajustes**, sem crítico nem alto, 6 achados baixos. Os params do pedido batem com os
+tipos do SDK `openai` 7.74.1 e com a documentação; o schema estrito está conforme; não sobrou
+resíduo da Anthropic; `logExecution` não tem `undefined` nem deadlock. Resultado: 509 testes,
+lint e typecheck verdes.
+
+- **Corrigidos:** (1) `failed` da OpenAI vira erro com o código curto (`falha do modelo
+  (<código>)`), nunca a `message`; (2) `cancelled`, `queued` e `in_progress` viram `status
+  inesperado (...)`, em vez de cair como "completo" e gastar uma 2ª chamada; (3) a frase de
+  espera do cadastro não promete mais "até um minuto" (o pior caso é de uns 3 minutos); (4)
+  teste que liga os nomes do JSON Schema ao que `parseProposal` lê (renomear só de um lado
+  zerava as estimativas sem erro); (5) teste dos alertas comparado com o texto escapado; (6)
+  docs (variável da chave e `needs_clarification`).
+- **Aceitos por ora:** repetir sozinho quando a OpenAI devolve `failed` com código transitório
+  (cai na proposta manual); `maxDuration` (a espera da IA chega a uns 3 minutos: definir no
+  deploy, >= 180 s, e anotar a latência real do `ai:try`; os 45 s por tentativa vieram do
+  Sonnet).
+- **Não verificado:** `npm run build` depois da troca (rodar com o `dev` parado); latência
+  real da API; contraste de `text-warning` sobre `bg-warning/15` e leitor de tela.
