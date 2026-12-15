@@ -23,10 +23,10 @@
 - **Decisão do dono (2026-12-15):** P1–P16 do plano ficam com os defaults, todos já
   implementados. Não perguntar de novo.
 - As 3 correções da "Revisão da branch inteira (2026-12-15)" (fim deste arquivo) estão feitas
-  em `0291be7`. A `feat/perfil-de-rotina` foi juntada aqui (merge `780a53e`, sem conflito).
-  Falta o PR `feat/atividades` → `main`, **depois** do PR do Perfil de rotina (mergeado com
-  "Create a merge commit", não squash); com ele mergeado, junte a `main` aqui (só traz o
-  commit do merge).
+  em `0291be7`. O PR #4 do Perfil de rotina foi mergeado na `main` (`7d5bf1f`, com "Create a
+  merge commit") e a `main` já foi juntada aqui (`914b926`, só histórico: a árvore não
+  mudou, 495 testes). Falta só o PR `feat/atividades` → `main` (e, nele, atualizar o
+  `CLAUDE.md`, que ainda diz "PR do Perfil a seguir"), depois do teste do dono.
 
 ## Autorização (dono, 2026-12-10: "sim, pode implementar enquanto eu faço a minha parte")
 
