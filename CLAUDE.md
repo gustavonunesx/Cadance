@@ -3,18 +3,23 @@
 > Project memory for Claude Code. Keep this file short and high-signal —
 > bloated memory gets ignored. Put hard guarantees in hooks, not prose.
 
-## ⚠️ Current state (2026-11-27) — read first
+## ⚠️ Current state (2026-12-15) — read first
 - **Resume here:** `docs/superpowers/handoffs/2026-11-27-execucao-perfil-de-rotina.md`
-  (per-task progress, how to continue, owner-side prep still pending). Plan:
-  `docs/superpowers/plans/2026-11-27-perfil-de-rotina.md`.
+  (per-task progress, how to continue, decisions of 2026-12-15). Plans:
+  `docs/superpowers/plans/2026-11-27-perfil-de-rotina.md` and
+  `docs/superpowers/plans/2026-12-07-atividades-e-planejamento-ia.md`.
 - **Owner decisions that override the text below and `PRD_Cadence.md`:** DB = Postgres on
   Railway via Drizzle, login = Better Auth (magic link), email = Resend — **not Supabase**;
   **no `.md` parser, no `src/lib/md/`, no "import .md" screen** — activities are registered by
   hand and the AI proposes steps + estimate, and nothing reaches the scheduler without owner
   approval (`docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md`);
   PRD §4 and §8 are superseded; `availability.user_id` has an FK to the login `user` table.
-- **In progress:** "Perfil de rotina" on branch `feat/perfil-de-rotina` — serial, one task at
-  a time; implementers do not commit, the controller commits after test/lint/typecheck (+ review).
+- **State:** "Perfil de rotina" (`feat/perfil-de-rotina`) is code-complete and verified with the
+  real login; its PR to `main` comes next. "Atividades" (`feat/atividades`, worktree
+  `..\Cadance-atividades`) has tasks 1–9 implemented and reviewed and waits for the owner's
+  environment (migrations 0001–0003, API key, manual script; its own handoff lives on that
+  branch). Implementers do not commit; the controller commits after test/lint/typecheck
+  (+ review).
 - **Environment:** run `npm`/`npx` in PowerShell (a hook rewrites Bash); the dev machine has no
   global git identity (commit with `git -c user.name=… -c user.email=…` copied from
   `git log -1 --format='%an %ae'`); `code-reviewer`/`frontend-developer` agents and
@@ -112,7 +117,9 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
 <!-- AI-ENRICH: analyze file tree and key source dirs, describe module responsibilities and relationships, replace this section -->
 
 > **Built so far:** `src/lib/scheduler/` and Perfil de rotina (magic-link login + `rotina`
-> screen; not yet exercised against a real DB — see "Current state").
+> screen; verified with the real login and the Railway DB on 2026-12-15). Implemented but not
+> merged, on `feat/atividades`: `src/lib/{activities,planning,execution,ai}/`, `src/lib/dates.ts`
+> and the `hoje` and `atividades` screens (see "Current state").
 > Everything else below is still planned.
 
 - `src/app/` — App Router, one folder per PRD screen: `hoje` (main), `cronograma`,
@@ -124,7 +131,8 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
   in file order; the rest of the `.md` is context for the estimate.
 - `src/lib/ai/` — Claude API, estimation only, Zod-validated (`estimated_minutes`,
   `difficulty`, `needs_clarification`). Never schedules. Scope is redefined by the
-  Atividades spec (proposes steps + estimate + confidence, the owner approves) — not built yet.
+  Atividades spec (proposes steps + estimate + confidence, the owner approves) — built on
+  `feat/atividades` (not merged).
 - `src/lib/db/` — Drizzle schema + Railway Postgres client (migrations in `drizzle/`).
   Server-side only (no browser access to the DB).
 - `src/lib/auth/` — Better Auth (magic link). `requireUser()` gates pages and every Server
@@ -144,9 +152,11 @@ Specs, read before implementing:
   design (`.md` parser → AI estimation → scheduler); resolves PRD × spec conflicts.
   Its §3 (`.md` → AI) is superseded by the Atividades spec.
 - `docs/superpowers/specs/2026-11-05-perfil-de-rotina-design.md` — Perfil de rotina
-  (login + Rotina screen); being implemented.
+  (login + Rotina screen); implemented, PR to `main` pending.
 - `docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md` — approved by
-  the owner; replaces the `.md` import (no implementation plan yet).
+  the owner; replaces the `.md` import. Plan:
+  `docs/superpowers/plans/2026-12-07-atividades-e-planejamento-ia.md`; implemented on
+  `feat/atividades`.
 
 ## Conventions
 <!-- AI-ENRICH: detect project-specific patterns from source files; replace the placeholder below with 4-7 concrete, project-specific conventions. Keep each convention to 1-2 lines; if one needs more detail, move the detail to a path-scoped rule in .claude/rules/ (paths: frontmatter) and keep a one-line pointer here — CLAUDE.md loads every session, rules load lazily. Leave the "## Behavioral guidelines" and "## Engineering rules" sections untouched — those are fixed and must survive enrichment. -->
