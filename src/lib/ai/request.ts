@@ -57,15 +57,23 @@ export function buildProposalParams(input: ActivityPlanInput): OpenAI.Responses.
 
 /**
  * Lê pelo `type` do item e da parte: junto do texto pode vir um item `reasoning`. A recusa chega com status
- * `completed`, então o que a revela é uma parte `refusal`.
+ * `completed`, então o que a revela é uma parte `refusal`. No erro vai só o código, nunca a `message` (pode repetir
+ * o pedido, que tem o texto da pessoa).
  */
 export function toModelReply(
-  response: Pick<OpenAI.Responses.Response, 'status' | 'incomplete_details' | 'output'>,
+  response: Pick<OpenAI.Responses.Response, 'status' | 'error' | 'incomplete_details' | 'output'>,
 ): ModelReply {
-  if (response.status === 'failed') return { kind: 'error', detail: 'falha do modelo' };
+  if (response.status === 'failed') {
+    const code = response.error?.code;
+    return { kind: 'error', detail: typeof code === 'string' ? `falha do modelo (${code})` : 'falha do modelo' };
+  }
   if (response.status === 'incomplete') {
     // O filtro de conteúdo vale como recusa; qualquer outra interrupção (como o limite de tokens) é corte.
     return response.incomplete_details?.reason === 'content_filter' ? { kind: 'refused' } : { kind: 'truncated' };
+  }
+  // `cancelled`, `queued` e `in_progress` não têm proposta a ler. Sem `status` (fixtures) vale como `completed`.
+  if (response.status !== undefined && response.status !== 'completed') {
+    return { kind: 'error', detail: `status inesperado (${response.status})` };
   }
   const parts = response.output.flatMap((item) => (item.type === 'message' ? item.content : []));
   if (parts.some((part) => part.type === 'refusal')) return { kind: 'refused' };

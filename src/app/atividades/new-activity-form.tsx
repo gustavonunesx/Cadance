@@ -15,7 +15,9 @@ import { createActivity } from './actions';
 
 // LAYOUT PROVISÓRIO e COPY PROVISÓRIA — confirmar com o dono (P16).
 const SUBMIT_LABEL = 'Criar e pedir proposta';
-const WAITING_LABEL = 'Gerando a proposta da IA… pode levar até um minuto.';
+// Sem prometer um limite: o pior caso é de uns 3 minutos (45 s por tentativa, com as novas tentativas).
+const WAITING_LABEL =
+  'Gerando a proposta da IA… costuma levar alguns segundos e, às vezes, mais de um minuto. Não feche esta tela.';
 
 const GROUP_CLASS = 'flex flex-col gap-1.5';
 const LABEL_CLASS = 'text-sm text-muted-foreground';

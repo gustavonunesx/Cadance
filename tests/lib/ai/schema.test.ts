@@ -124,6 +124,39 @@ function strictViolations(schema: unknown, path = '$'): string[] {
   return problems;
 }
 
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+/**
+ * Uma resposta válida montada só com o que o schema declara: os nomes dos campos vêm do próprio schema, em qualquer
+ * profundidade, e os valores, do tipo (texto com o caminho do campo, 30 para inteiro, o último valor de um `enum`).
+ */
+function sampleFrom(schema: unknown, path: string): unknown {
+  if (!isRecord(schema)) throw new Error(`${path}: trecho do schema inesperado`);
+  // Campo opcional é `anyOf` com `null`: preenche com o ramo que não é nulo.
+  if (isList(schema.anyOf)) {
+    return sampleFrom(schema.anyOf.find((branch) => isRecord(branch) && branch.type !== 'null'), path);
+  }
+  if (isList(schema.enum)) return schema.enum.at(-1);
+  switch (schema.type) {
+    case 'object': {
+      const properties: Record<string, unknown> = isRecord(schema.properties) ? schema.properties : {};
+      return Object.fromEntries(
+        Object.entries(properties).map(([name, child]) => [name, sampleFrom(child, `${path}.${name}`)]),
+      );
+    }
+    case 'array':
+      return [sampleFrom(schema.items, `${path}[0]`)];
+    case 'string':
+      return `texto de ${path}`;
+    case 'integer':
+      return 30;
+    default:
+      throw new Error(`${path}: tipo sem exemplo`);
+  }
+}
+
 describe('PROPOSAL_JSON_SCHEMA', () => {
   // Fora do subconjunto, a OpenAI recusa o pedido inteiro e o app só mostraria "erro da API": esta é a guarda.
   it('fica dentro do subconjunto do modo estrito, sem palavras-chave de faixa', () => {
@@ -133,6 +166,19 @@ describe('PROPOSAL_JSON_SCHEMA', () => {
   it('tem um objeto na raiz, e não um anyOf', () => {
     expect(PROPOSAL_JSON_SCHEMA.type).toBe('object');
     expect(PROPOSAL_JSON_SCHEMA).not.toHaveProperty('anyOf');
+  });
+
+  // Nada ligava os nomes que o schema manda a IA preencher aos que `parseProposal` lê: renomear só um lado deixava tudo
+  // verde e, em produção, zerava toda estimativa sem erro (o Zod lê `estimated_minutes` como `z.unknown().optional()`).
+  it('manda a IA preencher exatamente os campos que `parseProposal` lê', () => {
+    const text = JSON.stringify(sampleFrom(PROPOSAL_JSON_SCHEMA, '$'));
+
+    expect(parseProposal(text), text).toEqual({
+      justification: 'texto de $.justification',
+      steps: [
+        { title: 'texto de $.steps[0].title', estimatedMinutes: 30, difficulty: 'pesada', confidence: 'baixa' },
+      ],
+    });
   });
 
   it('o verificador acusa o desvio em qualquer profundidade e não confunde nome de campo com palavra-chave', () => {

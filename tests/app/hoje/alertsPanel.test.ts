@@ -30,6 +30,19 @@ function render(alerts: readonly RiskAlert[]): string {
   return renderToStaticMarkup(React.createElement(AlertsPanel, { alerts }));
 }
 
+/**
+ * O texto como o React o escreve no HTML: `&`, `<`, `>`, `"` e `'` viram entidades. Sem isto, uma cópia com aspas,
+ * apóstrofo ou `&` quebraria a comparação sem que houvesse bug. O `&` vem primeiro para não escapar as entidades.
+ */
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#x27;');
+}
+
 describe('painel de alertas do Hoje', () => {
   it('mostra todos os alertas, um role="alert" para cada, na ordem recebida e com a inviabilidade primeiro', () => {
     const html = render(ALERTS);
@@ -37,8 +50,20 @@ describe('painel de alertas do Hoje', () => {
     // O que vem antes do primeiro `role="alert"` é o contêiner; cada pedaço seguinte é um alerta.
     const shown = html.split('role="alert"').slice(1);
     expect(shown).toHaveLength(ALERTS.length);
-    ALERTS.forEach((alert, index) => expect(shown[index]).toContain(describeAlert(alert).text));
+    ALERTS.forEach((alert, index) => expect(shown[index]).toContain(escapeHtml(describeAlert(alert).text)));
     expect(shown[0]).toContain('não fecha no prazo');
+  });
+
+  it('acha o texto mesmo com & < > " e \' no título: o React os escreve como entidades', () => {
+    const alert: RiskAlert = {
+      kind: 'passou_do_estimado',
+      ...ACTIVITY,
+      stepTitle: `Tom & "Jerry" <b> d'água`,
+      estimatedMinutes: 90,
+      actualMinutes: 100,
+    };
+
+    expect(render([alert])).toContain(escapeHtml(describeAlert(alert).text));
   });
 
   it('não tem botão de fechar: alerta do plano não se dispensa', () => {
@@ -50,8 +75,8 @@ describe('painel de alertas do Hoje', () => {
 
     const shown = render([pending, infeasible]).split('role="alert"').slice(1);
 
-    expect(shown[0]).toContain(describeAlert(pending).text);
-    expect(shown[1]).toContain(describeAlert(infeasible).text);
+    expect(shown[0]).toContain(escapeHtml(describeAlert(pending).text));
+    expect(shown[1]).toContain(escapeHtml(describeAlert(infeasible).text));
   });
 
   it('sem alertas, não desenha nada', () => {

@@ -26,11 +26,16 @@ const REASONING: OutputItem = { id: 'rs_1', type: 'reasoning', summary: [] };
 
 /** Resposta que a API devolve quando tudo deu certo. */
 function completed(...output: OutputItem[]): ModelResponse {
-  return { status: 'completed', incomplete_details: null, output };
+  return { status: 'completed', error: null, incomplete_details: null, output };
 }
 
 function incomplete(reason: NonNullable<ModelResponse['incomplete_details']>['reason']): ModelResponse {
-  return { status: 'incomplete', incomplete_details: { reason }, output: [message(outputText('{"steps":'))] };
+  return {
+    status: 'incomplete',
+    error: null,
+    incomplete_details: { reason },
+    output: [message(outputText('{"steps":'))],
+  };
 }
 
 describe('buildProposalParams', () => {
@@ -90,10 +95,48 @@ describe('toModelReply', () => {
     }
   });
 
-  it('transforma a falha do modelo num erro de código curto', () => {
-    const failed: ModelResponse = { status: 'failed', incomplete_details: null, output: [] };
+  it('põe o código da falha do modelo no erro, nunca a mensagem da API', () => {
+    const failed: ModelResponse = {
+      status: 'failed',
+      // A mensagem pode repetir o pedido (texto da pessoa): só o código vai para o log.
+      error: { code: 'server_error', message: 'segredo' },
+      incomplete_details: null,
+      output: [],
+    };
+
+    expect(toModelReply(failed)).toEqual({ kind: 'error', detail: 'falha do modelo (server_error)' });
+  });
+
+  it('diz só "falha do modelo" quando a resposta falhada não traz o erro', () => {
+    const failed: ModelResponse = { status: 'failed', error: null, incomplete_details: null, output: [] };
 
     expect(toModelReply(failed)).toEqual({ kind: 'error', detail: 'falha do modelo' });
+  });
+
+  it('trata como erro a resposta que não terminou nem falhou, sem ler o texto que veio junto', () => {
+    for (const status of ['cancelled', 'queued', 'in_progress'] as const) {
+      // Mesmo com um texto parcial: de uma resposta sem final não se tira proposta, e o log precisa do motivo.
+      const response: ModelResponse = {
+        status,
+        error: null,
+        incomplete_details: null,
+        output: [message(outputText('{"steps":'))],
+      };
+
+      expect(toModelReply(response), status).toEqual({ kind: 'error', detail: `status inesperado (${status})` });
+    }
+  });
+
+  it('lê a resposta sem `status` como completa', () => {
+    // Fixtures omitem o campo; a API sempre o manda.
+    const response: ModelResponse = { error: null, incomplete_details: null, output: [message(outputText('{"a":1}'))] };
+
+    expect(toModelReply(response)).toEqual({ kind: 'text', text: '{"a":1}' });
+  });
+
+  it('devolve texto vazio quando a resposta completa só traz raciocínio, sem mensagem', () => {
+    // Não é erro aqui: o `parseProposal` recusa o texto vazio (coberto em schema.test.ts) e a nova tentativa cuida do resto.
+    expect(toModelReply(completed(REASONING))).toEqual({ kind: 'text', text: '' });
   });
 });
 
