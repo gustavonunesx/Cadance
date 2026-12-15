@@ -2,7 +2,7 @@
 
 > Atualizado em 2026-11-05. Leia este arquivo primeiro numa sessão nova; o contexto fixo continua no `CLAUDE.md`.
 >
-> **Atualização 2026-11-27:** parte deste arquivo está superada (Supabase → Railway; o parser de `.md` foi cancelado; o plano do Perfil de rotina foi escrito e aprovado e a implementação está em andamento). Para o estado atual e o que fazer a seguir, leia `docs/superpowers/handoffs/2026-11-27-execucao-perfil-de-rotina.md`.
+> **ARQUIVADO (2026-12-15).** Este arquivo é de 2026-11-05 e não descreve mais o projeto: o banco é Postgres na Railway (não Supabase), o parser de `.md` foi cancelado, o Perfil de rotina está implementado e as Atividades também (branch `feat/atividades`). **Não use para decidir o que fazer:** leia `docs/superpowers/handoffs/2026-11-27-execucao-perfil-de-rotina.md`.
 
 ## Onde estamos
 

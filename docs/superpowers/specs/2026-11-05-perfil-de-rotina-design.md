@@ -1,9 +1,9 @@
 # Perfil de rotina — design
 
 > Passo 3 do §8 do [spec do pipeline](2026-09-16-cadence-pipeline-ia-design.md) (PRD §9, item 1). Critério do spec: "disponibilidade grava e lê".
-> Status: **rascunho para revisão do dono**, 2026-11-05. Depois da aprovação, o próximo passo é `superpowers:writing-plans`. Nenhum código foi escrito.
+> Status: **aprovado pelo dono** (comportamento em 2026-11-05, escolhas técnicas em 2026-11-27) e **implementado** na branch `feat/perfil-de-rotina`. Estado vivo: `docs/superpowers/handoffs/2026-11-27-execucao-perfil-de-rotina.md`.
 >
-> **Atualização 2026-11-23 — Railway no lugar do Supabase (decisão do dono).** Mudaram o login (biblioteca no app, não mais o Supabase Auth), a autorização (no app, sem RLS por `auth.uid()`), o acesso ao banco (Drizzle) e a preparação (seção 10). O comportamento aprovado — login por e-mail com link, só para usuário existente, e a tela Rotina — não mudou. As escolhas técnicas novas (Better Auth, Drizzle, PGlite nos testes, provedor de e-mail) são **propostas, ainda sem aprovação explícita**.
+> **Atualização 2026-11-23 — Railway no lugar do Supabase (decisão do dono).** Mudaram o login (biblioteca no app, não mais o Supabase Auth), a autorização (no app, sem RLS por `auth.uid()`), o acesso ao banco (Drizzle) e a preparação (seção 10). O comportamento aprovado — login por e-mail com link, só para usuário existente, e a tela Rotina — não mudou. As escolhas técnicas novas (Better Auth, Drizzle, PGlite nos testes, provedor de e-mail) foram **aprovadas pelo dono em 2026-11-27**.
 
 ## 1. Resumo em linguagem simples
 

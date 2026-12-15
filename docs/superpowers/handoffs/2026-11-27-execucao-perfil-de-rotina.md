@@ -6,23 +6,51 @@
 > sobre o handoff de 2026-11-17. Atualize a tabela "Progresso" no mesmo commit
 > de cada tarefa concluída.
 
-## Onde paramos (2026-12-11)
+## Onde paramos (2026-12-15)
 
 - T1 a T5 feitas e enviadas; na T6 faltam só os Steps 2 e 3. A branch inteira foi revisada e
-  os achados corrigidos. `npm run test` = 233; lint, typecheck e build verdes.
+  os achados corrigidos. `npm run test` = 233, lint e typecheck verdes (reconferidos em
+  2026-12-15); build verde em 2026-12-11.
 - **Ambiente pronto:** `.env.local` preenchido pelo dono; `db:migrate` aplicado (TLS 1.3;
   V9 e V13 ok); usuário do dono criado (**não rodar `create-user` de novo**); contra o banco
   real, os redirecionamentos sem cookie e com cookie inválido conferem (resto do V7).
-- **O próximo passo é do dono:** entrar pelo link do e-mail e seguir o roteiro manual do
-  `README.md`, **nesta branch** (`feat/perfil-de-rotina`).
+- **Conferido pelo dono em 2026-12-15 (login real):** o e-mail com o link chegou (V15) e o
+  link abriu direto na Rotina, com os valores salvos em 2026-12-11: a entrada pelo link e a
+  persistência no banco da Railway funcionam, quatro dias depois. A Rotina é a única tela
+  desta branch (além de `/login`); Hoje e Atividades só existem em `feat/atividades`.
 - **Atividades:** implementada e revisada em 2026-12-11 (tarefas 1–9, com os defaults de
   P1–P16 do [plano](../plans/2026-12-07-atividades-e-planejamento-ia.md)) na branch
   `feat/atividades`, numa worktree ao lado desta pasta (`..\Cadance-atividades`). Falta o que
   depende do dono; ver `docs/superpowers/handoffs/2026-12-10-execucao-atividades.md`
   **naquela** branch. O PR dela vem depois do desta.
-- **Ainda sem decisão:** riscos 16 e 17 (antes do deploy público) e a copy provisória.
-- Com o roteiro aprovado: registrar resultados e latência (T6, Steps 2 e 3) e abrir o PR
-  `feat/perfil-de-rotina` → `main`.
+- **Decisão delegada (2026-12-15):** o dono pediu que a sessão decidisse o resto; ver
+  "Decisões de 2026-12-15". Resumo: abrir já o PR `feat/perfil-de-rotina` → `main` (o que
+  sobrou do roteiro vira checklist pré-deploy); testar as Atividades na worktree; riscos 16 e
+  17, TLS, hospedagem e latência ficam para o pré-deploy.
+
+## Decisões de 2026-12-15
+
+O dono pediu que a sessão analisasse e decidisse o resto ("o que é melhor pra gente poder
+prosseguir"). Tudo abaixo é reversível; `CLAUDE.md`, `PRD_Cadence.md` e `src/lib/scheduler/`
+continuam só com aprovação explícita dele.
+
+1. **O PR do Perfil de rotina já pode abrir.** Mergear na `main` não dispara deploy pelo
+   repositório (não há `vercel.json` nem workflow). Conferido com banco e e-mail reais:
+   entrada pelo link e persistência (4 dias), mais `/rotina` sem cookie e com cookie
+   inválido. O resto do roteiro do `README.md` (janela anônima, segundo navegador, link em
+   outro navegador, offline, sessão apagada ao salvar, maquete em 3 larguras, renovação no
+   dia seguinte) vira **checklist pré-deploy**: e-mail inexistente e 4º pedido já têm teste
+   automático. O corpo do PR diz o que foi e o que não foi conferido à mão.
+2. **Defaults P1–P16 das Atividades aceitos**, todos (já estão implementados). Só P6 e P7
+   custariam uma migration para trocar; ficam, porque protegem os dados entre usuários e
+   evitam registro duplicado.
+3. **Copy provisória** (login, e-mail, erro, Hoje, Atividades) fica como está, marcada
+   `COPY PROVISÓRIA`; uma revisão de texto única quando as telas existirem.
+4. **Riscos 16 e 17, TLS sem validar o certificado, hospedagem e `maxDuration` da IA** ficam
+   para uma fatia "pré-deploy", antes de qualquer publicação. A latência medida no PC (Brasil)
+   contra o banco (EUA) não representa o deploy: o Step 3 da T6 vira medida no deploy.
+5. **Atividades:** testar na worktree `..\Cadance-atividades`. As migrations 0001–0003 só
+   rodam na Railway com o OK do dono.
 
 ## Estado do repositório
 
@@ -30,8 +58,10 @@
   e STATUS (`136699f`..`0cd1e7f`) + plano (`1a90eab`) + merge de
   `docs/railway-no-lugar-do-supabase` (Supabase → Railway em CLAUDE.md/PRD).
 - Nenhuma dessas branches de docs foi mergeada na `main` ainda. Quando o Perfil
-  de rotina fechar: PR `feat/perfil-de-rotina` → `main` (o `gh` pode não estar
-  autenticado: `gh auth login`).
+  de rotina fechar: PR `feat/perfil-de-rotina` → `main` (o `gh` não está
+  instalado nesta máquina: abra o PR pelo link
+  https://github.com/gustavonunesx/Cadance/pull/new/feat/perfil-de-rotina e mergeie com
+  "Create a merge commit", não squash, para a `feat/atividades` empilhar sem conflito).
 
 ## Autorização (dada pelo dono em 2026-11-27, "APROVO E PROSSIGA")
 
@@ -67,10 +97,10 @@
 | --- | --- | --- | --- | --- |
 | T1 deps, shadcn, env | feita | `542aee7` (+ `8869f39` next 15.5.29) | 88 | V11 passou. `env.ts` lança sem variáveis: não importar em build/middleware antes do `.env.local` |
 | T2 módulos puros (`availability`, `safeRedirectPath`) | feita; revisão independente: conformidade PASS, qualidade PASS com ajustes (0 bloqueio, 0 maior); endurecimento aplicado | `92ebc0d` + `cbff918` (endurecimento) | 148 (164 com o endurecimento) | +2 testes em `safeRedirectPath` (ramo `catch`, caractere de controle). Endurecimento: `safeRedirectPath` recusa protocolo que não seja http(s), entrada não string e mais de 2048 caracteres; teste do `userId` em `slotsToRows` deixou de ser vazio; teste de `userId` removido pelo Zod; `NaN`/`Infinity` em horas |
-| T3 Drizzle, migration, queries | feita; revisão independente: conformidade PASS, qualidade PASS com ajustes (1 maior + menores corrigidos) | `5c7013a` | 154 (170 com o endurecimento da T2) | V1, V2, V6, V8, V10, V12 passaram; V9 e a metade real do V13 esperam o `.env.local`/Railway do dono (ver "Notas de execução (T3)") |
-| T4 login (Better Auth, middleware, `requireUser`) | feita; revisões independentes: conformidade PASS, qualidade PASS com ajustes (0 bloqueio, 0 maior), segurança APROVA com ajustes (0 crítico/alto); endurecimento aplicado (2026-12-03) | `aa306e2` + `f4b227f` (lançador do Vitest) + `9395691` (endurecimento) | 188 (208 com o endurecimento) | V1, V3, V4, V5 (automática), V7 (com ressalva), V14 e V16 passaram; o Step 11 (login real) espera o preparo do dono. Ver "Notas de execução (T4)" |
+| T3 Drizzle, migration, queries | feita; revisão independente: conformidade PASS, qualidade PASS com ajustes (1 maior + menores corrigidos) | `5c7013a` | 154 (170 com o endurecimento da T2) | V1, V2, V6, V8, V10, V12 passaram; V9 e a metade real do V13 passaram em 2026-12-11 com o ambiente real (ver "Resultados" e "Notas de execução (T3)") |
+| T4 login (Better Auth, middleware, `requireUser`) | feita; revisões independentes: conformidade PASS, qualidade PASS com ajustes (0 bloqueio, 0 maior), segurança APROVA com ajustes (0 crítico/alto); endurecimento aplicado (2026-12-03) | `aa306e2` + `f4b227f` (lançador do Vitest) + `9395691` (endurecimento) | 188 (208 com o endurecimento) | V1, V3, V4, V5 (automática), V7 (com ressalva), V14 e V16 passaram; o Step 11 (login real) foi cumprido pelo dono em 2026-12-15 (e-mail e entrada pelo link). Ver "Notas de execução (T4)" |
 | T5 tela Rotina | feita; revisão independente: PASS com ajustes (0 bloqueio, 1 maior corrigido, menores corrigidos) (2026-12-03) | `f3757fa` + `17c3fbc` (correções) | 225 | Step 6 (verificação manual) passou para o roteiro do README. Ver "Notas de execução (T5)" |
-| T6 README (preparo + roteiro manual) | **parcial:** Steps 1 (README), 4 (`npm audit`) e 5 (`CLAUDE.md`, aprovado em 2026-12-07) feitos; Steps 2 e 3 (roteiro e latência) esperam o preparo do dono | — | 225 | é o que falta para abrir o PR para a `main` |
+| T6 README (preparo + roteiro manual) | **parcial:** Steps 1 (README), 4 (`npm audit`) e 5 (`CLAUDE.md`, aprovado em 2026-12-07) feitos; Step 2: entrada pelo link e persistência conferidas pelo dono em 2026-12-15, o resto do roteiro vira checklist pré-deploy; Step 3 (latência): medir no deploy | — | 225 | já dá para abrir o PR para a `main` (ver "Decisões de 2026-12-15") |
 | Revisão da branch inteira (antes do PR) | feita; achados corrigidos (2026-12-08) | `3604901` + `8c7ffc7` | 233 | ver "Revisão da branch inteira" |
 
 ## Processo por tarefa (série)
@@ -89,19 +119,19 @@
 
 ## Pendências do dono
 
-Nada disto bloqueia T1–T3 nem os testes automáticos; bloqueia o login real e a T6:
+**Feitas** (ambiente real, 2026-12-11): Postgres na Railway, conta e chave do Resend,
+`BETTER_AUTH_SECRET` e `BETTER_AUTH_URL`, `.env.local`. Nada disso se repete.
 
-1. Postgres na Railway (US East) com *Public Access* → `DATABASE_PUBLIC_URL`.
-2. Conta Resend e chave de API (o remetente de teste costuma entregar só ao
-   e-mail da própria conta).
-3. `BETTER_AUTH_SECRET` (≥ 32 caracteres) e `BETTER_AUTH_URL=http://localhost:3000`.
-4. `.env.local` preenchido (nomes no `.env.local.example`, criado na T1). Nunca commitar.
-5. Aprovar a copy provisória (login, e-mail e tela de erro `src/app/error.tsx`) quando as vir.
-6. **Decidir antes do deploy público** (achados das revisões da T4; plano, "Riscos" 16 e 17):
-   o limite de 3 links não é atômico (25 pedidos simultâneos mandaram 25 e-mails) e não há
-   teto diário; e, com o banco fora, o token de sessão pode ir para o log do servidor.
-7. Depois do `.env.local`: seguir o roteiro manual do `README.md` (inclui o Step 11 da T4,
-   o Step 6 da T5 e os Steps 2 e 3 da T6).
+**Em aberto** (nada bloqueia o PR do Perfil de rotina; ver "Decisões de 2026-12-15"):
+
+1. Aprovar a copy provisória (login, e-mail, `src/app/error.tsx`, Hoje e Atividades) numa
+   única passada, quando as telas das Atividades existirem.
+2. **Antes do deploy público** (achados das revisões da T4; plano, "Riscos" 16 e 17): o limite
+   de 3 links não é atômico (25 pedidos simultâneos mandaram 25 e-mails) e não há teto
+   diário; e, com o banco fora, o token de sessão pode ir para o log do servidor. Também:
+   hospedagem, TLS sem validar o certificado e a latência (T6, Step 3).
+3. O que sobrou do roteiro manual do `README.md` (checklist pré-deploy).
+4. Atividades: ver o handoff daquela branch (migrations 0001–0003, chave da IA e roteiro).
 
 ## Ambiente e armadilhas
 
@@ -145,10 +175,10 @@ não confie em relatório que não chegou.
 - **V8 (T3): passou.** `npx auth@1.7.28 generate` com `scripts/auth-cli.ts` gera `auth-schema.ts` sem banco; reexecutar não muda o arquivo e `db:generate` depois diz "No schema changes".
 - **V10 (T3): passou** para PGlite e `pg` (ambos atribuíveis a `Database`).
 - **V12 (T3): passou.** `drizzle-kit generate` funciona sem `allowScripts` do esbuild; SQL conferido (FK cascade, UNIQUE, 3 CHECKs, sem RLS, breakpoints).
-- **V9 e V13 (T3): pendentes do preparo do dono** (TLS real via `pg_stat_ssl` e `tsx --env-file` com o `.env.local` verdadeiro). Offline passou: o `--env-file` repassa a flag e, sem variáveis, o script falha antes de conectar.
+- **V9 e V13 (T3): passaram em 2026-12-11**, com o ambiente real (`db:migrate` aplicado, TLS 1.3). Offline já tinham passado: o `--env-file` repassa a flag e, sem variáveis, o script falha antes de conectar.
 - **V1, V3, V4, V14, V16 (T4): passaram.** Ids uuid e sessão apontando para o usuário; e-mail desconhecido recebe link, mas a verificação recusa sem criar usuário nem sessão; 3 links ativos bloqueiam e o `POST /api/auth/sign-in/magic-link` responde 404; o adaptador achou as tabelas sem schema explícito; build sem erro de `pg`.
-- **V5 (T4): passou na parte automática** (criar usuário, link, sessão). A parte real (Railway e e-mail) e o **V15** são o Step 11 da T4.
-- **V7 (T4): passou com ressalva.** O build lista o Middleware, com 2 avisos do `jose` (`CompressionStream`) vindos de `better-auth/cookies`, benignos. Sem cookie, `/rotina` dá 307 para `/login?next=%2Frotina`; `/login` com cookie inválido dá 200 (sem laço). Falta `/rotina` com cookie inválido → 307 (precisa de banco: T5/T6).
+- **V5 (T4): passou na parte automática** (criar usuário, link, sessão). A parte real (Railway e e-mail) e o **V15** (Step 11 da T4) passaram em 2026-12-15: o e-mail chegou e o link abriu a Rotina logada (relato do dono; o remetente não foi anotado).
+- **V7 (T4): passou com ressalva.** O build lista o Middleware, com 2 avisos do `jose` (`CompressionStream`) vindos de `better-auth/cookies`, benignos. Sem cookie, `/rotina` dá 307 para `/login?next=%2Frotina`; `/login` com cookie inválido dá 200 (sem laço). Fechado em 2026-12-11 contra o banco real: sem cookie e com cookie inválido os redirecionamentos conferem.
 
 ## Notas de execução (T1)
 
@@ -229,9 +259,9 @@ não confie em relatório que não chegou.
   formato; `src/app/error.tsx` em pt-BR (copy provisória).
 - Layout conferido em Chrome headless, com o componente real e a action trocada por stub (1
   coluna até 639 px, 2 a partir de 640, 7 a partir de 1100; sem rolagem lateral de 320 a 1280).
-  Nunca visto contra o app com banco: login real, persistência, navegação final ao `/login`
-  com a sessão expirada, comparação lado a lado com a maquete e `/rotina` com cookie inválido
-  (resto do V7).
+  Visto contra o app com banco: login real e persistência (2026-12-15) e `/rotina` com cookie
+  inválido (2026-12-11). Ainda não visto: navegação final ao `/login` com a sessão expirada e
+  comparação lado a lado com a maquete (entram no checklist pré-deploy).
 
 ## Notas de execução (T6, parcial)
 
@@ -264,7 +294,7 @@ Revisor independente sobre `main...HEAD`: sem bloqueio de segurança. Corrigido 
 
 ## Depois do Perfil de rotina
 
-Plano de implementação do spec de Atividades
-(`docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md`, §12
-dá a ordem); PRs pequenos do scheduler (contrato de `esticarPrazoAte`, piso de
-`bufferPct`); triagem do `npm audit`; merge/PR das branches de docs.
+Atividades: plano e implementação prontos em `feat/atividades` (falta o ambiente do dono;
+PR depois do PR do Perfil); PRs pequenos do scheduler (contrato de `esticarPrazoAte`, piso de
+`bufferPct`; precisam de aprovação explícita); triagem do `npm audit`; as telas que ainda não
+têm spec (Foco, Cronograma, Projetos).

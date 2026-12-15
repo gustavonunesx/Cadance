@@ -1,8 +1,8 @@
 # Atividades e planejamento com IA — design
 
 > Depende do spec de [Perfil de rotina](2026-11-05-perfil-de-rotina-design.md)
-> (disponibilidade semanal) — ainda não implementado, mas já aprovado na
-> maquete. Esta spec **substitui** a parte de entrada de tarefas do
+> (disponibilidade semanal) — implementado na branch `feat/perfil-de-rotina` e
+> aprovado na maquete. Esta spec **substitui** a parte de entrada de tarefas do
 > [pipeline de extração e reconciliação](2026-09-16-cadence-pipeline-ia-design.md)
 > (seção 3 daquele doc) e os itens de `.md`/IA do `PRD_Cadence.md` §4 e §8 —
 > o cadastro manual de atividades toma o lugar do parser de `.md`, que não
@@ -10,15 +10,15 @@
 > **não são alterados** por esta spec (ver §11 sobre o único ponto de atenção
 > para o próximo spec).
 >
-> Status: **rascunho para revisão do dono**, 2026-11-17. Nenhum código foi
-> escrito.
+> Status: **aprovado pelo dono** (registrado no `CLAUDE.md`) e **implementado** na branch
+> `feat/atividades` (plano: `docs/superpowers/plans/2026-12-07-atividades-e-planejamento-ia.md`).
 >
 > **Atualização 2026-11-23 — Railway no lugar do Supabase (decisão do dono).**
 > Mudaram o acesso ao banco (Drizzle, sem `supabase/migrations/`) e a
 > autorização: sem RLS por `auth.uid()`, a posse é checada pelo app (§6 e §8),
 > no mesmo padrão do spec de Perfil de rotina. O modelo de dados e o
-> comportamento não mudaram. As escolhas técnicas novas são **propostas, ainda
-> sem aprovação explícita**.
+> comportamento não mudaram. As escolhas técnicas novas (Drizzle, autorização no app)
+> são as do Perfil de rotina, **aprovadas pelo dono em 2026-11-27**.
 
 ## 1. Resumo em linguagem simples
 
