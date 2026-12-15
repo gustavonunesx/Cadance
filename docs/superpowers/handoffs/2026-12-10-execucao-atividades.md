@@ -16,8 +16,9 @@
   chave da IA é opcional (`ANTHROPIC_API_KEY`); sem ela a atividade nasce com uma etapa manual.
 - **Decisão do dono (2026-12-15):** P1–P16 do plano ficam com os defaults, todos já
   implementados. Não perguntar de novo.
-- Depois: PR `feat/atividades` → `main`, **depois** do PR do Perfil de rotina (mergeado com
-  "Create a merge commit", não squash).
+- **Antes do PR:** as 3 correções de "Revisão da branch inteira (2026-12-15)", no fim deste
+  arquivo. Depois: PR `feat/atividades` → `main`, **depois** do PR do Perfil de rotina
+  (mergeado com "Create a merge commit", não squash).
 
 ## Autorização (dono, 2026-12-10: "sim, pode implementar enquanto eu faço a minha parte")
 
@@ -64,3 +65,49 @@
 - Falha do banco nas páginas (não nas actions) vai ao log do Next com SQL e parâmetros (ids e
   datas, sem texto), como na Rotina: tratar junto com o risco 17.
 - No deploy: a espera da IA pode passar de 90 s; conferir o limite da função (`maxDuration`).
+
+## Revisão da branch inteira (2026-12-15)
+
+Dois revisores independentes, só leitura (segurança e isolamento; correção e regras do
+produto). Veredito dos dois: **aprova com ajustes**, sem crítico nem alto. Confirmado: toda
+ação e toda consulta filtram por usuário; `actual_minutes` só sobe por `+ N` na mesma transação
+do log; as migrations 0001–0003 só criam objetos novos; `src/lib/scheduler/` está intocado e
+nada que não foi aprovado chega ao scheduler.
+
+**Corrigir antes do PR** (o 1 é médio; os outros, baixos, mas visíveis ou de integridade):
+
+1. Cobertura da tela Hoje. Nenhum teste monta `src/app/hoje/page.tsx`, `alerts-panel.tsx` nem
+   `today-view.tsx`; o "hoje" em America/Sao_Paulo só é garantido por um comentário (trocar por
+   `toISOString().slice(0, 10)` deixaria a suíte verde e, depois das 21 h, o Hoje mostraria o
+   dia seguinte). O mesmo vale para "alerta no topo e sem fechar" e para a cola do rascunho em
+   `plan-review.tsx` (sem ela, o 2º "Aprovar plano" volta `plan_outdated`). Extrair
+   `todayInAppZone(now)` e testar com `vi.setSystemTime('2026-12-08T02:30:00Z')` (esperado
+   `2026-12-07`); cobrir `AlertsPanel`, `TodayView` e a cola com `renderToStaticMarkup`, como em
+   `tests/app/atividades/reviewScreen.test.ts`.
+2. O aviso "A IA não conseguiu propor etapas agora" (`plan-review.tsx`) trata
+   `aiJustification === null` como falha da IA, mas `src/lib/ai/schema.ts` também grava `null`
+   quando a IA propõe etapas sem justificativa; e, depois de o dono dividir, estimar e aprovar o
+   plano manual, o aviso não some. Mostrar só enquanto `planSavedAt === null` e rotular a etapa
+   sem estimativa.
+3. `logExecution` ignora o status da atividade: com o Hoje aberto em outro aparelho, dá para
+   registrar tempo (e concluir a etapa) de uma atividade pausada ou concluída. Recusar, com
+   texto em pt-BR, quando o status não for `ativo`. Anotar também no teste do toque duplo que
+   ele cobre a idempotência, não a concorrência (o PGlite tem uma conexão só).
+
+**Aceitos por ora** (só com requisição forjada, borda rara ou informativos):
+
+- `session_key` repetida com outra etapa do mesmo usuário devolve "duplicado" sem gravar.
+- Texto com U+0000 passa na validação do usuário e o Postgres o recusa (só requisição forjada).
+- `createActivity` sem idempotência: reenvio depois de queda de rede gera 2 atividades e 2
+  chamadas pagas à IA.
+- `TRUNCATE` e `DROP TRIGGER` direto no banco passam pelo gatilho append-only (o app não usa).
+- `crypto.randomUUID()` só existe em contexto seguro (V11): aberto por IP da rede em http, o
+  formulário de registro quebra.
+- Componentes exportados com hooks, sem tipo de retorno nem `'use client'` (mesmo padrão do
+  Perfil de rotina).
+- `src/lib/ai/request.ts` não neutraliza `</atividade>` no texto (impacto nulo: um usuário, e o
+  dono aprova tudo).
+
+**Não verificado** (precisa do ambiente real): concorrência com duas conexões num Postgres real
+(`for update`, `unique`), migrations na Railway e `pg_trigger_depth()` fora do PGlite, chamada
+real da IA (V1/V3), `maxDuration` no deploy, leitor de tela e contraste.
