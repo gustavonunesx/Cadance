@@ -30,7 +30,7 @@
 
 ## Pendente de aprovação do dono
 
-O plano segue com a coluna "Default". Trocar depois custa o que diz a última coluna; só P6 e P7 pedem migration nova.
+**Resolvido em 2026-12-15:** o dono delegou a decisão à sessão e todos os defaults foram aceitos. O plano segue com a coluna "Default". Trocar depois custa o que diz a última coluna; só P6 e P7 pedem migration nova.
 
 | # | Decisão (o spec não diz, ou o plano difere) | Default do plano (recomendação) | Tarefas | Se o dono trocar |
 | --- | --- | --- | --- | --- |

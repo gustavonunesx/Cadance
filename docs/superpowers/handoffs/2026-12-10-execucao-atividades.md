@@ -11,7 +11,13 @@
   (com valores falsos) verdes; `db:generate` sem nada a migrar; `src/lib/scheduler/` intocado.
 - **Falta só o que depende do dono** (T10, Steps 2 e 3): `npm run db:migrate` (0001–0003),
   `npm run ai:try` com a chave, e o "Roteiro manual das Atividades" do `README.md`.
-- Depois: PR `feat/atividades` → `main`, **depois** do PR do Perfil de rotina.
+  Nesta worktree o `.env.local` não existe (o git o ignora): copie o da pasta principal
+  (`Copy-Item ..\Cadance\.env.local .env.local`) e pare o `npm run dev` de lá (porta 3000). A
+  chave da IA é opcional (`ANTHROPIC_API_KEY`); sem ela a atividade nasce com uma etapa manual.
+- **Decisão do dono (2026-12-15):** P1–P16 do plano ficam com os defaults, todos já
+  implementados. Não perguntar de novo.
+- Depois: PR `feat/atividades` → `main`, **depois** do PR do Perfil de rotina (mergeado com
+  "Create a merge commit", não squash).
 
 ## Autorização (dono, 2026-12-10: "sim, pode implementar enquanto eu faço a minha parte")
 
