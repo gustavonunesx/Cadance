@@ -26,7 +26,7 @@ vi.mock('@/lib/db', () => ({
     return wiring.db;
   },
 }));
-// `actions.ts` também traz o cadastro: o módulo real lê o ambiente e cria o cliente da Anthropic.
+// `actions.ts` também traz o cadastro: o módulo real lê o ambiente e cria o cliente da OpenAI.
 vi.mock('@/lib/ai/client', () => ({ getProposalRequester: () => null }));
 
 // Frases fixadas de propósito: o teste prende o que a pessoa lê.

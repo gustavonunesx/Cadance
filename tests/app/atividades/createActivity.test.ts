@@ -24,7 +24,7 @@ vi.mock('@/lib/db', () => ({
     return wiring.db;
   },
 }));
-// O módulo real lê o ambiente e cria o cliente da Anthropic: nenhum teste chega a ele.
+// O módulo real lê o ambiente e cria o cliente da OpenAI: nenhum teste chega a ele.
 vi.mock('@/lib/ai/client', () => ({ getProposalRequester: wiring.getProposalRequester }));
 
 // Frases fixadas de propósito: o teste prende o que a pessoa lê.

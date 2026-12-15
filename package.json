@@ -21,7 +21,6 @@
     "ai:try": "tsx --env-file=.env.local scripts/try-proposal.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.18.0",
     "@base-ui/react": "^1.9.0",
     "@better-auth/drizzle-adapter": "1.7.28",
     "better-auth": "1.7.28",
@@ -29,6 +28,7 @@
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "next": "^15.5.0",
+    "openai": "7.74.1",
     "pg": "^8.23.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

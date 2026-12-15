@@ -1,14 +1,18 @@
-import Anthropic from '@anthropic-ai/sdk';
+import OpenAI from 'openai';
 import { CATEGORY_LABELS } from '@/lib/activities/labels';
 import type { ActivityPlanInput, ModelReply } from './proposeActivityPlan';
 import { PROPOSAL_JSON_SCHEMA } from './schema';
 
-/** O projeto usa Sonnet (CLAUDE.md); id exato da skill `claude-api`, sem sufixo de data. */
-export const PROPOSAL_MODEL = 'claude-sonnet-5-5';
-/** Por tentativa; o SDK repete uma vez erro de rede, 429 e 5xx (A2). */
+/**
+ * O "equilíbrio entre inteligência e custo" da OpenAI. Se a conta não tiver acesso ao modelo, o cadastro cai na
+ * proposta manual e o log mostra `erro da API (HTTP 4xx)`: troque esta constante.
+ */
+export const PROPOSAL_MODEL = 'gpt-6.2-sol';
+/** Por tentativa; o SDK repete uma vez erro de conexão, 408, 409, 429 e 5xx (A2). */
 export const AI_TIMEOUT_MS = 45_000;
 export const AI_MAX_RETRIES = 1;
-const MAX_TOKENS = 16_000;
+/** Conta os tokens visíveis e os de raciocínio: o guia da OpenAI manda reservar ao menos 25 000 neste tipo de modelo. */
+const MAX_OUTPUT_TOKENS = 25_000;
 
 export const SYSTEM_PROMPT = `Você ajuda uma pessoa a planejar uma atividade. Sua única função é propor como dividir a atividade em etapas e estimar quanto tempo cada etapa leva.
 
@@ -35,39 +39,51 @@ export function buildUserMessage(input: ActivityPlanInput): string {
   ].join('\n');
 }
 
-export function buildProposalParams(input: ActivityPlanInput): Anthropic.Beta.Messages.MessageCreateParamsNonStreaming {
+export function buildProposalParams(input: ActivityPlanInput): OpenAI.Responses.ResponseCreateParamsNonStreaming {
   return {
     model: PROPOSAL_MODEL,
-    max_tokens: MAX_TOKENS,
-    system: SYSTEM_PROMPT,
-    messages: [{ role: 'user', content: buildUserMessage(input) }],
-    // Sem `thinking`: o adaptativo é o padrão do modelo (`disabled` dá 400). Esforço baixo = resposta rápida (A2).
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: PROPOSAL_JSON_SCHEMA } },
-    // P11: recusa `cyber`/`frontier_llm` é refeita no servidor em outro modelo.
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
+    instructions: SYSTEM_PROMPT,
+    input: buildUserMessage(input),
+    // Esforço baixo = resposta rápida (A2). O modelo recusa `none`; sem `temperature` nem `top_p`, que um modelo de
+    // raciocínio pode não aceitar.
+    reasoning: { effort: 'low' },
+    max_output_tokens: MAX_OUTPUT_TOKENS,
+    // O texto da atividade é do dono: por padrão a OpenAI guardaria a resposta por 30 dias.
+    store: false,
+    // Modo estrito: a resposta segue o schema. A faixa de minutos e o limite de etapas ficam em `parseProposal`.
+    text: { format: { type: 'json_schema', name: 'activity_proposal', schema: PROPOSAL_JSON_SCHEMA, strict: true } },
   };
 }
 
-/** Lê pelo `type` do bloco: pode vir `thinking` ou `fallback` antes do texto. */
-export function toModelReply(message: Pick<Anthropic.Beta.BetaMessage, 'stop_reason' | 'content'>): ModelReply {
-  if (message.stop_reason === 'refusal') return { kind: 'refused' };
-  if (message.stop_reason === 'max_tokens') return { kind: 'truncated' };
-  const text = message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
+/**
+ * Lê pelo `type` do item e da parte: junto do texto pode vir um item `reasoning`. A recusa chega com status
+ * `completed`, então o que a revela é uma parte `refusal`.
+ */
+export function toModelReply(
+  response: Pick<OpenAI.Responses.Response, 'status' | 'incomplete_details' | 'output'>,
+): ModelReply {
+  if (response.status === 'failed') return { kind: 'error', detail: 'falha do modelo' };
+  if (response.status === 'incomplete') {
+    // O filtro de conteúdo vale como recusa; qualquer outra interrupção (como o limite de tokens) é corte.
+    return response.incomplete_details?.reason === 'content_filter' ? { kind: 'refused' } : { kind: 'truncated' };
+  }
+  const parts = response.output.flatMap((item) => (item.type === 'message' ? item.content : []));
+  if (parts.some((part) => part.type === 'refusal')) return { kind: 'refused' };
+  const text = parts.flatMap((part) => (part.type === 'output_text' ? [part.text] : [])).join('');
   return { kind: 'text', text };
 }
 
 /** Tipo e status HTTP, nunca a mensagem: o log não leva nada do pedido. */
 export function describeAiError(error: unknown): string {
-  if (error instanceof Anthropic.APIConnectionTimeoutError) return 'tempo esgotado';
-  if (error instanceof Anthropic.APIConnectionError) return 'sem conexão';
-  if (error instanceof Anthropic.APIError) return `HTTP ${error.status ?? 'desconhecido'}`;
+  if (error instanceof OpenAI.APIConnectionTimeoutError) return 'tempo esgotado';
+  if (error instanceof OpenAI.APIConnectionError) return 'sem conexão';
+  if (error instanceof OpenAI.APIError) return `HTTP ${error.status ?? 'desconhecido'}`;
   return 'erro inesperado';
 }
 
-export async function requestProposal(client: Anthropic, input: ActivityPlanInput): Promise<ModelReply> {
+export async function requestProposal(client: OpenAI, input: ActivityPlanInput): Promise<ModelReply> {
   try {
-    return toModelReply(await client.beta.messages.create(buildProposalParams(input)));
+    return toModelReply(await client.responses.create(buildProposalParams(input)));
   } catch (error) {
     return { kind: 'error', detail: describeAiError(error) };
   }

@@ -10,8 +10,10 @@ import {
 import type { ActivityProposal } from '@/lib/activities/types';
 
 /**
- * Formato imposto à resposta (structured outputs). Sem `minimum`/`maximum`/`maxItems`: a API não os aceita.
- * A faixa de minutos e o limite de etapas são checados em `parseProposal` (A3).
+ * Formato imposto à resposta (structured outputs, modo estrito da OpenAI: todo objeto com `additionalProperties:
+ * false` e todos os campos em `required`; opcional é `anyOf` com `null`). Sem `minimum`/`maximum`/`maxItems` por
+ * decisão do projeto: a faixa de minutos e o limite de etapas são checados em `parseProposal`, e assim só a etapa
+ * com estimativa inválida é sinalizada (A3). O teste de conformidade em `tests/lib/ai/schema.test.ts` guarda isto.
  */
 const STEP_JSON_SCHEMA = {
   type: 'object',

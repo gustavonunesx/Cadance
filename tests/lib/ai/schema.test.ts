@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activityPlanSchema } from '@/lib/activities/schema';
-import { parseProposal } from '@/lib/ai/schema';
+import { parseProposal, PROPOSAL_JSON_SCHEMA } from '@/lib/ai/schema';
 
 const STEP = { title: 'Ler a documentação', estimated_minutes: 60, difficulty: 'leve', confidence: 'alta' };
 const PARSED_STEP = { title: 'Ler a documentação', estimatedMinutes: 60, difficulty: 'leve', confidence: 'alta' };
@@ -83,5 +83,87 @@ describe('parseProposal', () => {
     const text = reply({ steps: [{ ...STEP, date: '2026-12-11' }], justification: '   ', schedule: [] });
 
     expect(parseProposal(text)).toEqual({ justification: null, steps: [PARSED_STEP] });
+  });
+});
+
+/** O que o modo `strict: true` da OpenAI recusa: a API responde HTTP 400 `invalid_json_schema`. */
+const UNSUPPORTED_KEYWORDS = ['allOf', 'not', 'if', 'then', 'else', 'dependentRequired', 'dependentSchemas'];
+/** A API aceita, mas ficam fora por decisão do projeto: a faixa é checada em `parseProposal`, etapa por etapa (A3). */
+const AVOIDED_KEYWORDS = ['minimum', 'maximum', 'minLength', 'maxLength', 'minItems', 'maxItems', 'pattern', 'format'];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Cada desvio do subconjunto estrito, com o caminho do trecho (ex.: `$.properties.steps.items`). */
+function strictViolations(schema: unknown, path = '$'): string[] {
+  if (Array.isArray(schema)) return schema.flatMap((item, index) => strictViolations(item, `${path}[${index}]`));
+  if (!isRecord(schema)) return [];
+
+  const problems = [...UNSUPPORTED_KEYWORDS, ...AVOIDED_KEYWORDS]
+    .filter((keyword) => keyword in schema)
+    .map((keyword) => `${path}: "${keyword}" fora do subconjunto`);
+  if (schema.type === 'object') {
+    const names = isRecord(schema.properties) ? Object.keys(schema.properties) : [];
+    const required = Array.isArray(schema.required) ? schema.required : [];
+    if (schema.additionalProperties !== false) problems.push(`${path}: falta additionalProperties: false`);
+    if ([...required].sort().join() !== [...names].sort().join()) {
+      problems.push(`${path}: required difere de properties`);
+    }
+  }
+  for (const [key, value] of Object.entries(schema)) {
+    // `properties` é um mapa nome → schema: o nome de um campo (ex.: `format`) não é palavra-chave.
+    if (key === 'properties' && isRecord(value)) {
+      for (const [name, child] of Object.entries(value)) {
+        problems.push(...strictViolations(child, `${path}.properties.${name}`));
+      }
+    } else {
+      problems.push(...strictViolations(value, `${path}.${key}`));
+    }
+  }
+  return problems;
+}
+
+describe('PROPOSAL_JSON_SCHEMA', () => {
+  // Fora do subconjunto, a OpenAI recusa o pedido inteiro e o app só mostraria "erro da API": esta é a guarda.
+  it('fica dentro do subconjunto do modo estrito, sem palavras-chave de faixa', () => {
+    expect(strictViolations(PROPOSAL_JSON_SCHEMA)).toEqual([]);
+  });
+
+  it('tem um objeto na raiz, e não um anyOf', () => {
+    expect(PROPOSAL_JSON_SCHEMA.type).toBe('object');
+    expect(PROPOSAL_JSON_SCHEMA).not.toHaveProperty('anyOf');
+  });
+
+  it('o verificador acusa o desvio em qualquer profundidade e não confunde nome de campo com palavra-chave', () => {
+    const outside = {
+      type: 'object',
+      properties: {
+        steps: {
+          type: 'array',
+          maxItems: 20,
+          items: {
+            type: 'object',
+            properties: {
+              title: { type: 'string' },
+              minutes: { anyOf: [{ type: 'integer', minimum: 1 }, { type: 'null' }] },
+            },
+            required: ['title'],
+          },
+        },
+        format: { type: 'string' },
+      },
+      required: ['steps', 'format'],
+      additionalProperties: false,
+    };
+
+    expect(strictViolations(outside).sort()).toEqual(
+      [
+        '$.properties.steps: "maxItems" fora do subconjunto',
+        '$.properties.steps.items: falta additionalProperties: false',
+        '$.properties.steps.items: required difere de properties',
+        '$.properties.steps.items.properties.minutes.anyOf[0]: "minimum" fora do subconjunto',
+      ].sort(),
+    );
   });
 });

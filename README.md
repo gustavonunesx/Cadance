@@ -24,9 +24,9 @@ Node 22.13 ou mais novo.
 
 Depois do preparo acima:
 
-1. **Chave da Claude API (opcional para começar).** No Console da Anthropic, crie uma chave e ponha em `ANTHROPIC_API_KEY` no `.env.local`. A API é cobrada à parte da assinatura do Claude. Sem a chave o app funciona: a atividade nasce com uma etapa sinalizada, que você divide e estima na mão.
+1. **Chave da OpenAI (opcional para começar).** Em platform.openai.com, abra *API keys*, crie uma chave e ponha em `OPENAI_API_KEY` no `.env.local`. A API é cobrada à parte da assinatura do ChatGPT. Sem a chave o app funciona: a atividade nasce com uma etapa sinalizada, que você divide e estima na mão.
 2. **Migrations.** `npm install` e `npm run db:migrate` aplicam as tabelas novas.
-3. **Testar a IA sem banco.** `npm run ai:try '--' "Aprender arquitetura de software" "Quero entender os padrões principais"` imprime a proposta. Anote o tempo de resposta.
+3. **Testar a IA sem banco.** `npm run ai:try '--' "Aprender arquitetura de software" "Quero entender os padrões principais"` imprime a proposta. Anote o tempo de resposta. Se a conta não tiver acesso ao modelo (`PROPOSAL_MODEL`, em `src/lib/ai/request.ts`), a resposta vem como `error` com `HTTP 4xx`: troque a constante.
 
 ## Comandos
 
