@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asc, desc, eq } from 'drizzle-orm';
-import { activitySteps, executionLogs } from '@/lib/db/schema';
+import type { ActivityStatus } from '@/lib/activities/types';
+import { activities, activitySteps, executionLogs } from '@/lib/db/schema';
 import { listLogsSince, logExecution } from '@/lib/execution/queries';
 import { EXECUTION_REASONS, executionLogSchema } from '@/lib/execution/schema';
 import type { ExecutionLogInput } from '@/lib/execution/schema';
@@ -17,13 +18,21 @@ interface Owned {
 let testDb: TestDb;
 let userCounter = 0;
 
-/** Um usuário novo com uma etapa aprovada de 120 min. */
-async function seedApprovedStep(values: Partial<typeof activitySteps.$inferInsert> = {}): Promise<Owned> {
+/** Um usuário novo com uma etapa aprovada de 120 min, numa atividade ativa (ou como em `activityValues`). */
+async function seedApprovedStep(
+  values: Partial<typeof activitySteps.$inferInsert> = {},
+  activityValues: Partial<typeof activities.$inferInsert> = {},
+): Promise<Owned> {
   userCounter += 1;
   const userId = await seedUser(testDb.db, `execucao${userCounter}@teste.dev`);
-  const activityId = await seedActivity(testDb.db, userId);
+  const activityId = await seedActivity(testDb.db, userId, activityValues);
   const stepId = await seedStep(testDb.db, userId, activityId, { estimatedMinutes: 120, ...values });
   return { userId, stepId };
+}
+
+/** Pausa, retoma ou conclui a (única) atividade do usuário, como os botões da revisão do plano. */
+async function setStatusOf({ userId }: Owned, status: ActivityStatus): Promise<void> {
+  await testDb.db.update(activities).set({ status }).where(eq(activities.userId, userId));
 }
 
 /** Uma sessão como a action a entrega, validada pelo schema (V8: o id da etapa vem do `gen_random_uuid()`). */
@@ -210,6 +219,48 @@ describe('logExecution (Postgres em memória, migrations reais)', () => {
     const before = await snapshot();
 
     expect(await logExecution(testDb.db, userId, session(stepId))).toEqual({ ok: false, error });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  // Com o Hoje aberto em outro aparelho, a atividade pode ter sido pausada ou concluída depois de a tela carregar.
+  it.each([
+    ['pausada', 'pausado'],
+    ['concluída', 'concluido'],
+  ] as const)(
+    'recusa o registro numa atividade %s: nem o log, nem a soma, nem a conclusão da etapa',
+    async (_case, status) => {
+      const { userId, stepId } = await seedApprovedStep({}, { status });
+      const before = await snapshot();
+
+      const result = await logExecution(testDb.db, userId, session(stepId, { completed: true }));
+
+      expect(result).toEqual({ ok: false, error: 'activity_not_active' });
+      expect(await snapshot()).toEqual(before);
+    },
+  );
+
+  it('o status é lido a cada registro: pausada recusa, e ao retomar a atividade volta a gravar', async () => {
+    const owner = await seedApprovedStep();
+    await setStatusOf(owner, 'pausado');
+
+    expect(await logExecution(testDb.db, owner.userId, session(owner.stepId))).toEqual({
+      ok: false,
+      error: 'activity_not_active',
+    });
+
+    await setStatusOf(owner, 'ativo');
+    expect(await logExecution(testDb.db, owner.userId, session(owner.stepId))).toEqual({ ok: true, duplicate: false });
+    expect(await readStep(owner.stepId)).toEqual({ actualMinutes: 30, status: 'em_andamento' });
+  });
+
+  it('reenviar uma sessão já gravada continua sendo sucesso depois de a atividade ser pausada', async () => {
+    const owner = await seedApprovedStep();
+    const input = session(owner.stepId);
+    await logExecution(testDb.db, owner.userId, input);
+    await setStatusOf(owner, 'pausado');
+    const before = await snapshot();
+
+    expect(await logExecution(testDb.db, owner.userId, input)).toEqual({ ok: true, duplicate: true });
     expect(await snapshot()).toEqual(before);
   });
 

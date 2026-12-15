@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { editDraftStep, shouldSuggestConclusion, toDraft, toPlanPayload } from '@/app/atividades/[id]/plan-draft';
+import {
+  editDraftStep,
+  isDraftStale,
+  shouldSuggestConclusion,
+  toDraft,
+  toPlanPayload,
+} from '@/app/atividades/[id]/plan-draft';
 import type { Draft } from '@/app/atividades/[id]/plan-draft';
 import { activityWithSteps, stepRecord } from '../../helpers/activityBuilders';
 
@@ -96,5 +102,36 @@ describe('estimativa digitada na revisão', () => {
     const cleared = type(check(firstReview(), 'a', false), 'a', '');
 
     expect(type(cleared, 'a', '30').steps[0].approved).toBe(false);
+  });
+});
+
+// A tela refaz o rascunho quando `isDraftStale`. Sem isso, depois de salvar o rascunho continuaria com `id: null` nas
+// etapas novas e o 2º "Aprovar plano" as mandaria como novas outra vez (`plan_outdated`).
+describe('rascunho desatualizado em relação ao que está gravado', () => {
+  const stepsOf = (...ids: string[]) => ids.map((id) => stepRecord({ id }));
+  /** O rascunho como a tela o monta ao abrir a atividade com as etapas `ids`. */
+  const draftOf = (...ids: string[]) => toDraft(activityWithSteps({ steps: stepsOf(...ids) }));
+
+  it('mesmos ids, na mesma ordem: o rascunho vale, e o que o dono digitou fica', () => {
+    expect(isDraftStale(draftOf('a', 'b'), stepsOf('a', 'b'))).toBe(false);
+  });
+
+  it('etapa nova que voltou do servidor com id depois de salvar: refaz o rascunho', () => {
+    const typed = {
+      ...draftOf('a'),
+      steps: [...draftOf('a').steps, { key: 'new-1', id: null, title: 'Revisar', minutes: '30', approved: true }],
+    };
+
+    expect(isDraftStale(typed, stepsOf('a', 'c'))).toBe(true);
+  });
+
+  it('etapa removida e salva: refaz o rascunho', () => {
+    expect(isDraftStale(draftOf('a', 'b'), stepsOf('a'))).toBe(true);
+  });
+
+  it('o rascunho refeito já não está desatualizado (senão a tela refaria o rascunho sem parar)', () => {
+    const saved = activityWithSteps({ steps: stepsOf('a', 'c') });
+
+    expect(isDraftStale(toDraft(saved), saved.steps)).toBe(false);
   });
 });

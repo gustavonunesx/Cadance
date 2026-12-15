@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { MAX_STEP_MINUTES, MIN_STEP_MINUTES } from '@/lib/activities/constants';
 import type { activityPlanSchema } from '@/lib/activities/schema';
-import type { ActivityWithSteps } from '@/lib/activities/types';
+import type { ActivityWithSteps, StepRecord } from '@/lib/activities/types';
 
 /** O rascunho do formulário de revisão e as conversões dele (puro, sem React). */
 
@@ -43,6 +43,15 @@ export function toDraft({ priority, deadline, steps, planSavedAt }: ActivityWith
       awaitsEstimate: step.estimatedMinutes === null,
     })),
   };
+}
+
+/**
+ * `true` quando o rascunho foi montado com outras etapas que as gravadas agora (ids diferentes ou em outra ordem).
+ * Acontece depois de salvar: as etapas novas voltam do servidor com id, e o rascunho tem de ser refeito a partir delas.
+ * Com `id: null` elas iriam como novas outra vez, e o 2º "Aprovar plano" voltaria `plan_outdated`.
+ */
+export function isDraftStale(draft: Draft, steps: readonly StepRecord[]): boolean {
+  return draft.loadedStepIds.join('|') !== steps.map((step) => step.id).join('|');
 }
 
 function isValidEstimate(minutes: string): boolean {

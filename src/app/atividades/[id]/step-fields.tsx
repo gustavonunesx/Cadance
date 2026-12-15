@@ -9,6 +9,7 @@ import { BUTTON_CLASS, LABEL_CLASS } from './review-shared';
 import { StepStatus } from './step-status';
 
 // LAYOUT PROVISÓRIO e COPY PROVISÓRIA — confirmar com o dono (P16).
+const NO_ESTIMATE_HINT = 'Etapa sem estimativa: informe os minutos para poder aprová-la.';
 
 function describeProgress({ actualMinutes, estimatedMinutes }: StepRecord): string {
   const done = `feito ${formatDuration(actualMinutes)}`;
@@ -35,6 +36,9 @@ export function StepFields({ position, step, saved, onChange, onRemove }: StepFi
     .join(' · ');
   const titleId = `step-title-${step.key}`;
   const hintId = `step-hint-${step.key}`;
+  const estimateHintId = `step-estimate-hint-${step.key}`;
+  // Campo vazio = sem estimativa (`toPlanPayload`): sem os minutos a etapa não pode ser aprovada.
+  const isMissingEstimate = step.minutes.trim() === '';
 
   return (
     <div
@@ -60,6 +64,7 @@ export function StepFields({ position, step, saved, onChange, onRemove }: StepFi
             inputMode="numeric"
             value={step.minutes}
             onChange={(event) => onChange({ minutes: event.target.value })}
+            aria-describedby={isMissingEstimate ? estimateHintId : undefined}
             className="h-11 w-20 text-base"
           />
         </label>
@@ -85,6 +90,11 @@ export function StepFields({ position, step, saved, onChange, onRemove }: StepFi
           Remover
         </Button>
       </div>
+      {isMissingEstimate && (
+        <p id={estimateHintId} className="text-[13px] text-muted-foreground">
+          {NO_ESTIMATE_HINT}
+        </p>
+      )}
       {details !== '' && <p className="text-[13px] text-muted-foreground">{details}</p>}
       {hasExecution && (
         <p id={hintId} className="text-[13px] text-muted-foreground">

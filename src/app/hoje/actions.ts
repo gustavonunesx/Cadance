@@ -16,6 +16,7 @@ const SAVE_ERROR = `Não foi possível registrar agora. ${RETRY_HINT}`;
 type Refusal = Exclude<Extract<LogExecutionResult, { ok: false }>['error'], 'already_recorded'>;
 const REFUSALS: Record<Refusal, string> = {
   step_not_found: 'Etapa não encontrada.',
+  activity_not_active: 'Esta atividade não está ativa (pausada ou concluída). Retome-a para registrar tempo.',
   step_not_approved: 'Esta etapa ainda não foi aprovada.',
   step_already_done: 'Esta etapa já foi concluída.',
 };

@@ -11,7 +11,7 @@ import { activityPlanSchema } from '@/lib/activities/schema';
 import type { ActivityWithSteps } from '@/lib/activities/types';
 import { cn } from '@/lib/utils';
 import { savePlan } from '../actions';
-import { editDraftStep, toDraft, toPlanPayload } from './plan-draft';
+import { editDraftStep, isDraftStale, toDraft, toPlanPayload } from './plan-draft';
 import type { Draft, DraftStep } from './plan-draft';
 import { BUTTON_CLASS, ERROR_CLASS, FAILURE, LABEL_CLASS } from './review-shared';
 import { StatusSection } from './status-section';
@@ -29,7 +29,11 @@ const SUBMIT_CLASS =
   'h-auto min-h-14 w-full rounded-[14px] px-4 py-3 text-[17px] font-bold whitespace-normal data-[disabled]:pointer-events-none data-[disabled]:bg-card data-[disabled]:text-muted-foreground data-[disabled]:shadow-[inset_0_0_0_1px_var(--border)]';
 
 function ActivityHeader({ activity }: { activity: ActivityWithSteps }) {
-  const { title, category, clientLabel, description, aiJustification } = activity;
+  const { title, category, clientLabel, description, aiJustification, planSavedAt, steps } = activity;
+  // Só a proposta manual (P2) avisa. Justificativa nula sozinha não é falha da IA (`parseProposal` a grava quando a IA
+  // propõe etapas e a deixa em branco), e depois de o dono salvar o plano o aviso já não tem o que dizer.
+  const isManualProposal =
+    aiJustification === null && planSavedAt === null && steps.every((step) => step.estimatedMinutes === null);
   return (
     <header className="mb-6">
       <h1 className="mb-1 text-[28px] font-bold break-words">{title}</h1>
@@ -38,11 +42,12 @@ function ActivityHeader({ activity }: { activity: ActivityWithSteps }) {
         {clientLabel !== null && ` · Cliente: ${clientLabel}`}
       </p>
       {description !== null && <p className="mt-3 break-words whitespace-pre-line">{description}</p>}
-      {aiJustification === null ? (
+      {isManualProposal && (
         <p className="mt-4 rounded-xl border border-warning/35 bg-warning/15 px-3.5 py-3 text-sm text-warning">
           {NO_PROPOSAL_MESSAGE}
         </p>
-      ) : (
+      )}
+      {aiJustification !== null && (
         <section className="mt-4 rounded-[14px] border border-border bg-card px-3.5 py-3">
           <h2 className="mb-1 text-[15px] font-bold">Por que esta proposta</h2>
           <p className="text-sm break-words whitespace-pre-line text-muted-foreground">{aiJustification}</p>
@@ -62,7 +67,7 @@ function PlanForm({ activity }: { activity: ActivityWithSteps }) {
 
   // Depois de salvar, as etapas novas voltam do servidor com id. O rascunho é refeito a partir delas (com `id: null`
   // iriam como novas outra vez); só ele: o aviso de salvo e o foco ficam.
-  if (draft.loadedStepIds.join('|') !== activity.steps.map((step) => step.id).join('|')) setDraft(toDraft(activity));
+  if (isDraftStale(draft, activity.steps)) setDraft(toDraft(activity));
 
   const savedById = new Map(activity.steps.map((step) => [step.id, step]));
 

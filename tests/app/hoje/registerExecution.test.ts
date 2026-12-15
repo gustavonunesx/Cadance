@@ -29,6 +29,7 @@ vi.mock('@/lib/db', () => ({
 const NOT_FOUND = 'Etapa não encontrada.';
 const NOT_APPROVED = 'Esta etapa ainda não foi aprovada.';
 const ALREADY_DONE = 'Esta etapa já foi concluída.';
+const NOT_ACTIVE = 'Esta atividade não está ativa (pausada ou concluída). Retome-a para registrar tempo.';
 const RETRY_HINT = 'Toque em Registrar de novo, sem fechar este formulário: reenviar não conta duas vezes.';
 const SAVE_ERROR = `Não foi possível registrar agora. ${RETRY_HINT}`;
 const ALREADY_RECORDED = 'Esta sessão já tinha sido registrada com 30 min. As alterações não foram salvas.';
@@ -166,6 +167,9 @@ describe('registerExecution (Server Action do Hoje)', () => {
     expect(wiring.revalidatePath.mock.calls).toEqual(REVALIDATED);
   });
 
+  // Cobre a IDEMPOTÊNCIA (`unique (user_id, session_key)`), não a concorrência: o PGlite tem uma conexão só, então as
+  // duas chamadas entram em fila e a segunda já encontra a sessão gravada. A corrida de verdade (`for update` e
+  // `unique` com duas conexões) só se confere num Postgres real.
   it('duas chamadas ao mesmo tempo com a mesma sessão (toque duplo): um registro só', async () => {
     const session = payload();
 
@@ -208,6 +212,20 @@ describe('registerExecution (Server Action do Hoje)', () => {
     expect(await registerExecution(payload())).toEqual({ ok: false, message: NOT_APPROVED });
 
     expect(await readLogs()).toEqual([]);
+    expect(wiring.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  // O Hoje aberto em outro aparelho ainda mostra o bloco de uma atividade que já foi pausada ou concluída.
+  it.each([
+    ['pausada', 'pausado'],
+    ['concluída', 'concluido'],
+  ] as const)('atividade %s não recebe tempo: devolve a frase e nada é gravado', async (_case, status) => {
+    await testDb.db.update(schema.activities).set({ status }).where(eq(schema.activities.userId, ownerId));
+
+    expect(await registerExecution(payload({ completed: true }))).toEqual({ ok: false, message: NOT_ACTIVE });
+
+    expect(await readLogs()).toEqual([]);
+    expect(await readStep()).toEqual(UNTOUCHED);
     expect(wiring.revalidatePath).not.toHaveBeenCalled();
   });
 

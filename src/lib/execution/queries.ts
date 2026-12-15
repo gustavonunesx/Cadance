@@ -1,11 +1,11 @@
 import { and, asc, eq, gte, sql } from 'drizzle-orm';
-import { activitySteps, executionLogs } from '@/lib/db/schema';
+import { activities, activitySteps, executionLogs } from '@/lib/db/schema';
 import type { Database } from '@/lib/db/types';
 import type { ExecutionLogInput } from './schema';
 
 export type LogExecutionResult =
   | { ok: true; duplicate: boolean }
-  | { ok: false; error: 'step_not_found' | 'step_not_approved' | 'step_already_done' }
+  | { ok: false; error: 'step_not_found' | 'activity_not_active' | 'step_not_approved' | 'step_already_done' }
   /** Reenvio de uma sessão já gravada, com valores que não foram salvos. */
   | { ok: false; error: 'already_recorded'; savedMinutes: number };
 
@@ -25,6 +25,7 @@ export async function logExecution(
     // Posse na mesma consulta que trava a linha: duas sessões da mesma etapa entram em fila (V7).
     const [step] = await tx
       .select({
+        activityId: activitySteps.activityId,
         estimatedMinutes: activitySteps.estimatedMinutes,
         actualMinutes: activitySteps.actualMinutes,
         status: activitySteps.status,
@@ -47,6 +48,15 @@ export async function logExecution(
       if (isSaved) return { ok: true, duplicate: true };
       return { ok: false, error: 'already_recorded', savedMinutes: seen.minutes };
     }
+
+    // Com o Hoje aberto em outro aparelho, a atividade pode ter sido pausada ou concluída depois de a tela carregar. Só
+    // lê, sem `for update`: `saveActivityPlan` trava a atividade e depois as etapas, e travá-la aqui, com a etapa já
+    // travada, inverteria a ordem e abriria caminho para um deadlock.
+    const [activity] = await tx
+      .select({ status: activities.status })
+      .from(activities)
+      .where(and(eq(activities.id, step.activityId), eq(activities.userId, userId)));
+    if (activity.status !== 'ativo') return { ok: false, error: 'activity_not_active' };
 
     if (step.approvedAt === null || step.estimatedMinutes === null) return { ok: false, error: 'step_not_approved' };
     if (step.status === 'concluida') return { ok: false, error: 'step_already_done' };
