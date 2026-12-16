@@ -1,7 +1,6 @@
 import type { Priority } from '@/lib/scheduler';
 import type { ActivityStatus, Category, Confidence, StepStatus } from './types';
 
-// COPY PROVISÓRIA — confirmar com o dono (P16).
 export const CATEGORY_LABELS: Record<Category, string> = {
   estudo: 'Estudo',
   academico: 'Acadêmico',

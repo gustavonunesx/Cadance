@@ -54,6 +54,27 @@
   --success: #22c55e;
   --warning: #f59e0b;
   --radius: 0.875rem;
+  /* Altura da barra de abas do celular (AppNav): 68 px do botão mais 1 px da borda de cima, sem a área segura. */
+  --tabbar-h: 69px;
+}
+
+/* Espaço que a barra de abas fixa do celular toma no rodapé. Telas de topo: `max-md:pb-tabbar`; barra de ação fixa
+   que precisa ficar acima da barra de abas: `bottom-tabbar md:bottom-0`. */
+@utility pb-tabbar {
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 1.5rem);
+}
+
+@utility bottom-tabbar {
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+}
+
+/* Celular e tablet em pé: a barra de abas e as barras de ação fixas (Salvar rotina, Aprovar plano, Criar e pedir
+   proposta) não podem cobrir o elemento que ganha o foco por Tab; o navegador rola até ele ficar acima delas. O
+   "Aprovar plano" só deixa de ser fixo a partir de 1024 px. */
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-bottom: 12rem;
+  }
 }
 
 @layer base {
