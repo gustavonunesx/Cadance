@@ -8,7 +8,6 @@ import { db } from '@/lib/db';
 import { listLogsSince } from '@/lib/execution/queries';
 import { buildSchedulerInput, buildTodayPlan, checkForRisks } from '@/lib/planning';
 import { generateSchedule } from '@/lib/scheduler';
-import { AlertsPanel } from './alerts-panel';
 import { TodayView } from './today-view';
 
 /** Logs lidos do banco; `checkForRisks` só considera os de hoje no fuso do dono. */
@@ -32,9 +31,13 @@ export default async function HojePage(): Promise<JSX.Element> {
   return (
     <>
       <AppNav current="hoje" />
-      <main className="mx-auto w-full max-w-[480px] px-4 pt-4 pb-16">
-        <AlertsPanel alerts={alerts} />
-        <TodayView now={now} periods={periods} hasRoutine={availability.some((slot) => slot.hours > 0)} />
+      <main className="mx-auto w-full max-w-[480px] px-4 pt-5 max-md:pb-tabbar md:pb-12 lg:max-w-[1280px] lg:px-6 lg:pt-8 lg:pb-16">
+        <TodayView
+          now={now}
+          periods={periods}
+          hasRoutine={availability.some((slot) => slot.hours > 0)}
+          alerts={alerts}
+        />
       </main>
     </>
   );

@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 
-// LAYOUT PROVISÓRIO — confirmar com o dono (P16).
 const NOTICE_CLASS =
   'mb-4 rounded-[14px] border border-warning/35 bg-warning/15 px-3.5 py-3 text-sm break-words text-warning focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid';
 

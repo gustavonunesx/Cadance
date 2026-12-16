@@ -1,16 +1,17 @@
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { SubmitEvent } from 'react';
 import { settleAction } from '@/app/settleAction';
+import { CheckIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EXECUTION_REASONS, executionLogSchema } from '@/lib/execution/schema';
 import { cn } from '@/lib/utils';
 import { registerExecution } from './actions';
 import type { RegisterResult } from './actions';
+import { FIELD_CLASS, FOCUS_CLASS, OUTLINE_BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from './control-styles';
 import { toLogPayload, UNANSWERED_MESSAGE } from './record-draft';
 import type { ExecutionReason, RecordDraft } from './record-draft';
 
-// LAYOUT PROVISÓRIO e COPY PROVISÓRIA — confirmar com o dono (P16).
 const REASON_LABELS: Record<ExecutionReason, string> = {
   faltou_tempo: 'Faltou tempo',
   mais_dificil_que_esperado: 'Mais difícil que o esperado',
@@ -22,12 +23,10 @@ const REASON_LABELS: Record<ExecutionReason, string> = {
 const FAILURE: RegisterResult = { ok: false, message: UNANSWERED_MESSAGE };
 
 const LABEL_CLASS = 'text-sm text-muted-foreground';
-const FOCUS_OUTLINE_CLASS =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid';
-// Os botões que desabilitam usam `focusableWhenDisabled` (o foco não cai no `body`): o estilo vai em `data-[disabled]:`.
-export const BUTTON_CLASS =
-  'h-auto min-h-11 rounded-xl px-4 py-2 whitespace-normal data-[disabled]:pointer-events-none data-[disabled]:opacity-50';
-const CHIP_CLASS = 'h-auto min-h-11 rounded-full px-3.5 py-2 whitespace-normal';
+// Os motivos são pílulas (999 px na maquete). O escolhido é cheio e leva um "✓" (a cor não é o único sinal).
+const CHIP_SHAPE_CLASS = 'gap-1.5 rounded-full px-3.5 text-sm';
+const CHOSEN_CHIP_CLASS = cn(PRIMARY_BUTTON_CLASS, CHIP_SHAPE_CLASS, 'border-primary');
+const UNCHOSEN_CHIP_CLASS = cn(OUTLINE_BUTTON_CLASS, CHIP_SHAPE_CLASS);
 
 interface RecordFormProps {
   stepId: string;
@@ -93,27 +92,27 @@ export function RecordForm({
 
   // Os campos não têm `name` de propósito: um envio antes de o JavaScript carregar não leva o texto para a URL.
   return (
-    <form onSubmit={handleSubmit} aria-labelledby={headingId} className="flex flex-col gap-3 border-t pt-3">
-      <h3 id={headingId} ref={headingRef} tabIndex={-1} className={cn('font-bold', FOCUS_OUTLINE_CLASS)}>
+    <form onSubmit={handleSubmit} aria-labelledby={headingId} className="flex flex-col gap-3.5 border-t pt-3.5">
+      <h4 id={headingId} ref={headingRef} tabIndex={-1} className={cn('text-base font-bold', FOCUS_CLASS)}>
         Como foi a sessão?
-      </h3>
+      </h4>
 
-      <label className="flex items-center gap-2">
+      <label className="flex items-center gap-2.5">
         <span className={LABEL_CLASS}>Minutos</span>
         <Input
           inputMode="numeric"
           value={draft.minutes}
           onChange={(event) => edit({ minutes: event.target.value })}
-          className="h-11 w-20 text-base"
+          className={cn('h-11 w-[88px] px-3 text-center font-mono text-base md:text-base', FIELD_CLASS)}
         />
       </label>
 
-      <label className="flex min-h-11 items-center gap-2">
+      <label className="flex min-h-11 items-center gap-2.5">
         <input
           type="checkbox"
           checked={draft.completed}
           onChange={(event) => edit({ completed: event.target.checked })}
-          className={cn('size-5 accent-primary', FOCUS_OUTLINE_CLASS)}
+          className={cn('size-[22px] accent-primary', FOCUS_CLASS)}
         />
         Concluí esta etapa
       </label>
@@ -133,8 +132,9 @@ export function RecordForm({
                 aria-pressed={isChosen}
                 // Tocar de novo desmarca: o motivo é opcional.
                 onClick={() => edit({ reason: isChosen ? null : reason })}
-                className={CHIP_CLASS}
+                className={isChosen ? CHOSEN_CHIP_CLASS : UNCHOSEN_CHIP_CLASS}
               >
+                {isChosen && <CheckIcon size={16} />}
                 {REASON_LABELS[reason]}
               </Button>
             );
@@ -148,21 +148,21 @@ export function RecordForm({
           rows={2}
           value={draft.note}
           onChange={(event) => edit({ note: event.target.value })}
-          className="w-full min-w-0 rounded-lg border border-input bg-card px-2.5 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className={cn('min-h-[72px] w-full min-w-0 resize-none border px-3 py-2.5 text-base leading-snug', FIELD_CLASS)}
         />
       </label>
 
       {errorMessage !== null && (
         <p
           role="alert"
-          className="rounded-xl border border-destructive/45 bg-destructive/10 px-3.5 py-3 text-sm text-destructive"
+          className="rounded-[12px] border border-destructive/45 bg-destructive/10 px-3.5 py-3 text-sm text-red-300"
         >
           {errorMessage}
         </p>
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={isSaving} focusableWhenDisabled className={BUTTON_CLASS}>
+        <Button type="submit" disabled={isSaving} focusableWhenDisabled className={PRIMARY_BUTTON_CLASS}>
           {isSaving ? 'Registrando…' : draft.completed ? 'Registrar e concluir a etapa' : 'Registrar'}
         </Button>
         <Button
@@ -171,7 +171,7 @@ export function RecordForm({
           disabled={isSaving}
           focusableWhenDisabled
           onClick={onCancel}
-          className={BUTTON_CLASS}
+          className={OUTLINE_BUTTON_CLASS}
         >
           Cancelar
         </Button>

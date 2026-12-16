@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { describeAlert } from '@/app/hoje/alert-copy';
+import { copyText, describeAlert } from '@/app/hoje/alert-copy';
 import { AlertsPanel } from '@/app/hoje/alerts-panel';
 import type { RiskAlert } from '@/lib/planning';
 
@@ -43,6 +43,20 @@ function escapeHtml(text: string): string {
     .replaceAll("'", '&#x27;');
 }
 
+/**
+ * O que a pessoa lê num pedaço do HTML: sem as marcas, e sem trocá-las por espaço. As durações são `<span>`s em mono
+ * coladas ao resto da frase, então a frase inteira só reaparece contínua depois de tirar as marcas.
+ */
+function visibleText(html: string): string {
+  return html.replace(/<[^>]*>/g, '');
+}
+
+/** O texto que o alerta deve mostrar, já escapado como o React o escreve. */
+function expectedText(alert: RiskAlert): { title: string; body: string } {
+  const { title, body } = describeAlert(alert);
+  return { title: escapeHtml(title), body: escapeHtml(copyText(body)) };
+}
+
 describe('painel de alertas do Hoje', () => {
   it('mostra todos os alertas, um role="alert" para cada, na ordem recebida e com a inviabilidade primeiro', () => {
     const html = render(ALERTS);
@@ -50,20 +64,53 @@ describe('painel de alertas do Hoje', () => {
     // O que vem antes do primeiro `role="alert"` é o contêiner; cada pedaço seguinte é um alerta.
     const shown = html.split('role="alert"').slice(1);
     expect(shown).toHaveLength(ALERTS.length);
-    ALERTS.forEach((alert, index) => expect(shown[index]).toContain(escapeHtml(describeAlert(alert).text)));
+    ALERTS.forEach((alert, index) => {
+      const { title, body } = expectedText(alert);
+      const text = visibleText(shown[index]);
+      expect(text).toContain(title);
+      expect(text).toContain(body);
+    });
     expect(shown[0]).toContain('não fecha no prazo');
   });
 
-  it('acha o texto mesmo com & < > " e \' no título: o React os escreve como entidades', () => {
-    const alert: RiskAlert = {
-      kind: 'passou_do_estimado',
-      ...ACTIVITY,
-      stepTitle: `Tom & "Jerry" <b> d'água`,
-      estimatedMinutes: 90,
-      actualMinutes: 100,
-    };
+  it('acha o texto mesmo com & < > " e \' nos títulos: o React os escreve como entidades', () => {
+    const tricky = `Tom & "Jerry" <b> d'água`;
+    const alerts: RiskAlert[] = [
+      {
+        kind: 'inviavel',
+        ...ACTIVITY,
+        activityTitle: tricky,
+        deficitMinutes: 60,
+        stretchDeadlineTo: null,
+        addMinutesPerDay: 30,
+        cutScopeMinutes: 60,
+      },
+      { kind: 'passou_do_estimado', ...ACTIVITY, stepTitle: tricky, estimatedMinutes: 90, actualMinutes: 100 },
+    ];
 
-    expect(render([alert])).toContain(escapeHtml(describeAlert(alert).text));
+    const shown = render(alerts).split('role="alert"').slice(1);
+
+    alerts.forEach((alert, index) => {
+      const { title, body } = expectedText(alert);
+      const text = visibleText(shown[index]);
+      expect(text).toContain(title);
+      expect(text).toContain(body);
+    });
+    // Escapado de verdade: a marca solta do título não pode ter virado HTML.
+    expect(shown[0]).not.toContain('<b>');
+  });
+
+  it('só a inviabilidade mostra o rótulo, as saídas e o convite para abrir a atividade', () => {
+    const critical = render([ALERTS[0]]);
+    const others = render(ALERTS.slice(1));
+
+    expect(critical).toContain('Prazo em risco');
+    expect(critical).toContain('Abrir atividade');
+    expect(critical.match(/<li/g)).toHaveLength(3); // estender o prazo, somar por dia, cortar do escopo
+    expect(visibleText(critical)).toContain('Estender o prazo até 09/12');
+    expect(others).not.toContain('Prazo em risco');
+    expect(others).not.toContain('Abrir atividade');
+    expect(others).not.toContain('<li');
   });
 
   it('não tem botão de fechar: alerta do plano não se dispensa', () => {
@@ -75,8 +122,8 @@ describe('painel de alertas do Hoje', () => {
 
     const shown = render([pending, infeasible]).split('role="alert"').slice(1);
 
-    expect(shown[0]).toContain(escapeHtml(describeAlert(pending).text));
-    expect(shown[1]).toContain(escapeHtml(describeAlert(infeasible).text));
+    expect(visibleText(shown[0])).toContain(expectedText(pending).body);
+    expect(visibleText(shown[1])).toContain(expectedText(infeasible).title);
   });
 
   it('sem alertas, não desenha nada', () => {
