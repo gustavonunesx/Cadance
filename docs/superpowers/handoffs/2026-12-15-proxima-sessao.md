@@ -1,6 +1,8 @@
 # Handoff — próxima sessão (2026-12-15)
 
-> **Retome por aqui.** Estado do projeto no fim de 2026-12-15, com tudo mergeado na `main`. Os
+> **Retome por aqui.** Estado do projeto na madrugada de 2026-12-16: tudo até as Atividades está na
+> `main`, e o design de navegação, Hoje e Atividades está pronto na branch `feat/design-navegacao`,
+> enviada ao GitHub e à espera do PR do dono. Os
 > handoffs [`2026-11-27-execucao-perfil-de-rotina.md`](2026-11-27-execucao-perfil-de-rotina.md) e
 > [`2026-12-10-execucao-atividades.md`](2026-12-10-execucao-atividades.md) ficam como histórico
 > (tarefas, revisões, verificações V#, decisões P1–P16); este arquivo prevalece sobre eles e sobre
@@ -8,13 +10,17 @@
 
 ## Onde paramos
 
-- **`main` = `ef3aa98`** (PR #4 do Perfil de rotina e PR #5 das Atividades, ambos mergeados com
-  "Create a merge commit"). `npm run test` = 509 testes em 50 arquivos; lint, typecheck e
-  `npm run build` verdes. `src/lib/scheduler/` não mudou desde o scaffold.
-- **Telas:** `/login` e `/rotina` (design aprovado pelo dono); `/hoje`, `/atividades` e
-  `/atividades/[id]` funcionam, mas com **layout e copy provisórios** (P16: só a Rotina tem
-  maquete). Menu "Hoje · Atividades · Rotina"; `/` redireciona. Foco, Cronograma e Projetos (PRD)
-  **não existem** e não têm spec.
+- **`main` = `e6d532f`** (PR #4 do Perfil de rotina, PR #5 das Atividades e PR #6 deste handoff,
+  mergeados com "Create a merge commit"). **Branch `feat/design-navegacao`** (a partir da `main`,
+  enviada): menu, Hoje, Atividades, Nova atividade e revisão do plano no design aprovado. Nela,
+  `npm run test` = 587 testes em 55 arquivos (mais 11 de uma prévia visual, pulados), lint e
+  typecheck sem erros. `src/lib/scheduler/` não mudou desde o scaffold.
+- **PR da branch:** abrir em https://github.com/gustavonunesx/Cadance/pull/new/feat/design-navegacao e
+  mergear com "Create a merge commit" (o `gh` não está instalado).
+- **Telas:** `/login` e `/rotina` (design aprovado pelo dono; a Rotina só ganhou a barra "Salvar" acima
+  do menu no celular); `/hoje`, `/atividades`, `/atividades/nova` e `/atividades/[id]` no design
+  aprovado (maquetes na seção "Design" abaixo). Menu: abas no rodapé do celular, barra no topo a
+  partir de 768 px; `/` redireciona. Foco, Cronograma e Projetos (PRD) **não existem** e não têm spec.
 - **IA:** OpenAI `gpt-6.2-sol` pela API Responses (`src/lib/ai/`), saída estruturada estrita,
   `store: false`, só título, categoria e descrição vão no pedido. A IA só propõe; só o scheduler
   distribui tempo; nada entra sem aprovação do dono. Chave `OPENAI_API_KEY` opcional (sem ela, a
@@ -31,7 +37,8 @@
 1. **Chave da IA na pasta principal.** O `OPENAI_API_KEY` foi posto no `.env.local` da worktree
    `..\Cadance-atividades`. Para rodar a IA pela pasta principal:
    `Copy-Item ..\Cadance-atividades\.env.local .env.local` (o da worktree é igual ao daqui, mais a chave).
-2. **Roteiros manuais do `README.md`** que ainda não foram percorridos: Atividades (aprovar o plano,
+2. **Roteiros manuais do `README.md`** que ainda não foram percorridos: o novo do design (menu,
+   Hoje e Atividades, em celular e computador, com banco e IA reais), Atividades (aprovar o plano,
    registrar sessão, alerta de inviabilidade, pausar, segundo usuário) e Perfil (janela anônima:
    e-mail inexistente, 4º pedido de link, segundo navegador, link em outro navegador, offline,
    sessão apagada ao salvar, maquete em 3 larguras, renovação do cookie no dia seguinte).
@@ -42,22 +49,61 @@
    `git push origin --delete …`.
 4. **Antes de qualquer deploy público**, a lista abaixo.
 
-## Próximo passo recomendado: design (navegação, Hoje e Atividades)
+## Design (navegação, Hoje e Atividades): implementado, falta o dono ver no app real
 
-Fatia só de apresentação, no mesmo processo da Rotina: **maquete → aprovação do dono → código**.
+Fatia só de apresentação, no processo **maquete → aprovação do dono → código**. As maquetes foram
+aprovadas e o código está na branch `feat/design-navegacao`; nenhuma lógica nem `src/lib/` mudou.
+Regras do PRD respeitadas: o Hoje mostra **só hoje**, a folga do dia fica à vista, o dia nunca enche
+a 100% e o alerta de inviabilidade fica no topo do conteúdo e **sem botão de fechar**.
 
-1. Branch nova a partir da `main` (ex.: `feat/design-navegacao`); no primeiro commit, nada de código.
-2. Ler o `guide` de design do servidor de artefatos (`mcp__claude-artifacts__guide`) antes de criar a
-   maquete. Publicar as maquetes como artefatos **privados** (navegação, Hoje, lista de Atividades
-   e revisão da atividade), celular primeiro (320–430 px) e depois computador. Referência visual:
-   a maquete da Rotina, https://claude.ai/artifact/MD2xshaMnzPknenb9SSxmh.
-3. Regras do PRD que a maquete tem de respeitar: o Hoje mostra **só hoje**, a folga do dia fica à
-   vista, nunca se enche o dia a 100%, e o alerta de inviabilidade fica sempre no topo e **sem
-   botão de fechar**. Textos em pt-BR ("1h30", "40 min").
-4. Com a maquete aprovada: trocar só componentes de apresentação (`src/app/hoje/*`,
-   `src/app/atividades/*`, `src/components/app-nav.tsx`), tirar as marcas `LAYOUT PROVISÓRIO` e
-   `COPY PROVISÓRIA`, sem mexer em lógica nem em `src/lib/`. Testes só onde houver lógica; revisão
-   independente antes do PR.
+- **Maquetes aprovadas** (canvas privado, 17 artboards em 4 fileiras: Hoje, Atividades e Estados no celular,
+  390 px; Computador, 1280 px): https://claude.ai/artifact/8fcjBz5WPfPtijn2pTAZ48 (slug
+  `3e14406d-bbba-49e3-9c02-fd3d9a726b5d`). Cada artboard é um `project/*.dc.html`: para mudar,
+  `read_file`, edite e `publish_files` (`mode` `patch`, um publish por vez). A da Rotina segue em
+  https://claude.ai/artifact/MD2xshaMnzPknenb9SSxmh.
+- **O que entrou:**
+  1. **Menu** (`src/components/app-nav.tsx`): abas no rodapé do celular (Hoje · Atividades · Rotina, ícone e
+     rótulo) e barra no topo a partir de 768 px, com a marca "Cadence". Detalhe e formulário
+     (`/atividades/[id]`, `/atividades/nova`) tiram o menu do celular (`mobile="hidden"`) e trazem "‹ Atividades"
+     e a ação fixa no rodapé. Utilitários `max-md:pb-tabbar` e `bottom-tabbar` (em `globals.css`) dão a folga
+     da barra. A Rotina, já aprovada, só ganhou a barra "Salvar rotina" acima das abas no celular (OK do dono).
+  2. **Hoje** (`src/app/hoje/*`): "Folga do dia" no alto (soma dos períodos), folga de cada período num chip, só a
+     **próxima** etapa (a primeira do dia) com o "Iniciar" grande (PRD §7), alertas estruturados (`alert-copy.ts`
+     devolve título, corpo e saídas; durações em mono), o de prazo inviável expandido e os demais compactos, todos
+     sem botão de fechar, e estados vazios com botão. Computador: períodos em 3 colunas.
+  3. **Atividades:** lista agrupada por situação com progresso (`activity-progress.ts`), `/atividades/nova` em tela
+     própria (categoria em botões, cartão "Gerando a proposta da IA…"), revisão do plano com a faixa de situação por
+     etapa (só depois de o plano ser salvo), cartão de progresso e resumo fixo "N de M etapas aprovadas · X entram no
+     cronograma" (`summarizeDraft`). Computador: lista em linhas; revisão em duas colunas.
+  4. **Peças compartilhadas** em `src/components/`: `icons`, `duration`, `chip`, `progress-bar`.
+- **Decisões da sessão** (o dono delega; todas reversíveis):
+  - O `<h1>` "Hoje" e a data vêm **antes** dos alertas (como na maquete); os alertas seguem acima de todo o plano. O
+    teste que exigia os alertas antes do `<h1>` foi ajustado.
+  - O cronômetro continua `mm:ss` (a maquete mostrava `hh:mm:ss`; o formato é de `record-draft.ts`, fora desta fatia).
+  - "Aprovar" não fica desabilitado em etapa sem minutos (a maquete mostrava desabilitado): isso mudaria comportamento,
+    e a regra A14 supõe a caixa livre.
+  - Atividade concluída não mostra barra de progresso (o selo "Concluída" basta). Na revisão, no computador, a coluna
+    da esquerda tem 340 px e a etapa vira uma linha só a partir de 1280 px.
+  - Em `new-activity-form.tsx` os botões de rádio da categoria têm `name` (o teclado agrupa) e o botão de envio recebe
+    o foco antes de o `fieldset` ser desabilitado na espera. Rolagem por foco: `scroll-padding-bottom` no celular.
+  - **`rounded-xl` vale 19,6 px neste tema** (`--radius-xl`): UI nova usa `rounded-[12px]` (botões), `[10px]` (campos)
+    e `[14px]` (cartões). Ver `.claude/memory/radius-xl-tem-19-6px.md`.
+  - Contraste medido: `text-destructive` (#EF4444) sobre `bg-destructive/10` dá 4,74:1 no fundo da página e 4,35:1
+    dentro de cartão (mínimo 4,5); o código novo usa `text-red-300` (cerca de 9:1). `text-warning` sobre
+    `bg-warning/15` passa (7,1:1 e 6,5:1).
+- **Verificação:** typecheck, lint e `npm run test` verdes; as telas reais foram renderizadas (HTML estático com o
+  CSS real do Tailwind, Edge sem cabeça em 390 e 1280 px) e comparadas com as maquetes; duas revisões de código
+  independentes, sem item bloqueante. **Ainda não vistas pelo dono no app real** (banco e IA): percorrer o roteiro do
+  design no `README.md`.
+- **Fora das maquetes, de propósito** (não existe ou não tem spec): Foco (o "iniciar" fixo da PRD fica para ele,
+  porque o cronômetro vive dentro de cada bloco), Cronograma, Projetos, blocos externos do Google Calendar (a spec
+  pede espaço reservado), saídas do alerta como botões, horário nos blocos.
+- **Pontos soltos** (baixo risco): o conteúdo da Rotina no computador fica 8 px mais à esquerda que o das outras telas
+  (`px-4` contra `px-6`; é a tela aprovada, uma linha se o dono quiser alinhar); não há "Pular para o conteúdo"; o
+  `FOCUS_CLASS`, os botões e o cartão de estado vazio se repetem entre `hoje/`, `atividades/` e `rotina/`
+  (candidatos a `src/components/`); em `atividades/` o link "‹ Atividades", o plural de "etapa(s)" e a frase de
+  progresso também se repetem (um `BackLink`, um `formatStepCount` e um `ProgressSummary` evitam que a lista e o
+  cartão de Progresso divirjam); `NewActivityForm`, `PlanReview` e `StepFields` têm funções com mais de 50 linhas.
 
 Outras frentes, em ordem de valor: (a) fatia **pré-deploy** (lista abaixo); (b) telas Foco,
 Cronograma e Projetos: começar por spec e plano à mão (`docs/superpowers/specs/` e `plans/`; as
@@ -116,6 +162,10 @@ depois dele (sugestão: `null`, o que muda tipo, spec e `gaps.test.ts`) e piso/v
   (com `model` explícito). A conta tem **limite de uso de 5 horas** (bateu uma vez em
   2026-12-15; os subagentes falham até renovar). Context7 está sem chave: leia a documentação
   pelo agente `web-fetch` ou pelos tipos instalados em `node_modules`.
+- **Ver a UI real sem banco nem login:** renderize as páginas com `renderToStaticMarkup` num teste Vitest que troca
+  `@/lib/auth`, `@/lib/db` e as consultas por dados em memória, compile o CSS com `@tailwindcss/postcss` a partir de
+  `src/app/globals.css` e capture com o Edge sem cabeça. No Windows ele não monta página com menos de ~492 px de
+  largura: ponha a página num `<iframe>` do tamanho que quiser. (O harness desta sessão ficou só na pasta temporária.)
 - `npm run dev` suja o `package-lock.json` (patch do SWC): confira com `git diff --stat
   package-lock.json`. `npm run build` pede as 5 variáveis de ambiente (valores falsos servem:
   `$env:DATABASE_URL=…` no próprio processo) e não pode rodar com o `dev` aberto na mesma pasta.

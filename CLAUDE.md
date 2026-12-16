@@ -3,7 +3,7 @@
 > Project memory for Claude Code. Keep this file short and high-signal —
 > bloated memory gets ignored. Put hard guarantees in hooks, not prose.
 
-## ⚠️ Current state (2026-12-15) — read first
+## ⚠️ Current state (2026-12-16) — read first
 - **Resume here:** `docs/superpowers/handoffs/2026-12-15-proxima-sessao.md` (state, owner
   pending items, recommended next step, pre-deploy list, environment traps). The handoffs
   `2026-11-27-execucao-perfil-de-rotina.md` and `2026-12-10-execucao-atividades.md` are
@@ -18,12 +18,15 @@
   PRD §4 and §8 are superseded; `availability.user_id` has an FK to the login `user` table.
 - **State:** "Perfil de rotina" (PR #4) and "Atividades" (PR #5) are merged into `main`: login,
   Rotina, Hoje and Atividades, with the AI on OpenAI (`gpt-6.2-sol`), reviewed by independent
-  reviewers and checked with the real database, e-mail and AI. Hoje and Atividades have a
-  provisional layout (only Rotina has an approved mockup). Next: a design/navigation pass
-  (mockup → owner approval → code) and the pre-deploy list in the 2026-12-15 handoff. The
-  worktree `..\Cadance-atividades` and the merged feature branches are leftovers (cleanup
-  waits for the owner's OK). Implementers do not commit; the controller commits after
-  test/lint/typecheck (+ review).
+  reviewers and checked with the real database, e-mail and AI. The design/navigation slice
+  (phone bottom tab bar and top bar from 768 px, Hoje, Atividades list, `/atividades/nova`,
+  plan review; mockups approved by the owner, canvas linked in the handoff) is implemented on
+  branch `feat/design-navegacao`, pushed and waiting for the owner's PR; the layout and copy of
+  those screens are no longer provisional. Next: the owner's manual run-through of the new
+  `README.md` script, then the pre-deploy list in the 2026-12-15 handoff. The worktree
+  `..\Cadance-atividades` and the merged feature branches are leftovers (cleanup waits for the
+  owner's OK). Implementers do not commit; the controller commits after test/lint/typecheck
+  (+ review).
 - **Environment:** run `npm`/`npx` in PowerShell (a hook rewrites Bash); the dev machine has no
   global git identity (commit with `git -c user.name=… -c user.email=…` copied from
   `git log -1 --format='%an %ae'`); `code-reviewer`/`frontend-developer` agents and
@@ -122,8 +125,9 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
 
 > **Built so far:** `src/lib/scheduler/`, Perfil de rotina (magic-link login + `rotina` screen)
 > and Atividades (`src/lib/{activities,planning,execution,ai}/`, `src/lib/dates.ts`, the `hoje`
-> and `atividades` screens with a provisional layout), checked with the real database on
-> 2026-12-15 (see "Current state"). Everything else below is still planned.
+> and `atividades` screens, now in the owner-approved design on `feat/design-navegacao`),
+> data flow checked with the real database on 2026-12-15 (see "Current state"). Everything
+> else below is still planned.
 
 - `src/app/` — App Router, one folder per PRD screen: `hoje` (main), `cronograma`,
   `foco`, `projetos`, `rotina`, `importar` (cancelled), plus `login` (see "Current state").

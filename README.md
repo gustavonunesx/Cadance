@@ -72,7 +72,7 @@ Desempenho (o banco fica nos EUA):
 
 Com a rotina preenchida (os períodos com horas) e logado:
 
-- [ ] Cadastrar "Aprender arquitetura de software" com uma descrição: chega a proposta, com justificativa e confiança por etapa.
+- [ ] Em Atividades, tocar em "Nova atividade" e cadastrar "Aprender arquitetura de software" com uma descrição: aparece o cartão "Gerando a proposta da IA…" e depois a revisão, com justificativa e confiança por etapa.
 - [ ] Apertar Enter (ou "Ir", no celular) num campo da revisão: nada é salvo; só o botão "Aprovar plano" salva.
 - [ ] Aprovar com uma etapa marcada sem estimativa: aparece o erro; estimar e aprovar: as etapas surgem no Hoje (ou no dia certo da semana).
 - [ ] Sem a chave (apagar a linha e reiniciar o `dev`): o cadastro funciona, com uma etapa sinalizada e o aviso da IA.
@@ -83,3 +83,16 @@ Com a rotina preenchida (os períodos com horas) e logado:
 - [ ] Depois das 21 h, o Hoje continua mostrando a data de hoje.
 - [ ] Com um segundo usuário (`npm run create-user`) em outro navegador, `/atividades/<id de uma atividade do primeiro>` mostra "página não encontrada".
 - [ ] Medir 5 cadastros com IA (tempo até a tela de revisão): mediana e pior caso.
+
+## Roteiro manual do design (menu, Hoje e Atividades)
+
+Com banco e IA reais, no celular (ou no DevTools a 320, 390 e 430 px) e no computador (1280 px ou mais):
+
+- [ ] Celular: a barra de abas fica no rodapé (Hoje · Atividades · Rotina), com a aba atual destacada; o fim de cada tela não fica atrás dela; na Rotina, o botão "Salvar rotina" fica acima das abas.
+- [ ] A partir de 768 px o menu vira a barra do topo, com "Cadence".
+- [ ] Hoje: só a primeira etapa do dia ("Próxima") tem o "Iniciar" grande; "Folga do dia" e a folga de cada período aparecem; com um prazo inviável, o alerta vem primeiro, expandido, e nenhum alerta tem botão de fechar.
+- [ ] Hoje, no celular: iniciar o cronômetro (cartão destacado), pausar, "Concluí" abre o registro com o tempo; registrar mostra "Sessão registrada: X min."; Tab chega a todos os botões sem ficar atrás da barra de abas.
+- [ ] Hoje sem rotina, e com rotina mas nada planejado: os cartões com botão ("Abrir Rotina", "Ver atividades").
+- [ ] Atividades: grupos Ativas, Pausadas e Concluídas; progresso nas ativas e nas pausadas, sem barra nas concluídas; "Nova atividade" abre `/atividades/nova`, sem as abas e com "‹ Atividades".
+- [ ] Nova atividade: a categoria é um grupo de botões; ao criar aparece "Gerando a proposta da IA…" e o foco fica no botão; com a IA fora do ar, a revisão traz o aviso amarelo.
+- [ ] Revisão: na proposta nova as etapas não trazem a faixa "Pendente"; depois de aprovar o plano cada etapa mostra a situação; o resumo ao lado de "Aprovar plano" acompanha as caixas "Aprovar" e os minutos; no computador, duas colunas.
