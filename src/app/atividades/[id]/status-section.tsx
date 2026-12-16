@@ -1,13 +1,13 @@
 import { useRef, useState, useTransition } from 'react';
+import type { JSX } from 'react';
 import { settleAction } from '@/app/settleAction';
 import { Button } from '@/components/ui/button';
 import { ACTIVITY_STATUS_LABELS } from '@/lib/activities/labels';
 import type { ActivityStatus, ActivityWithSteps } from '@/lib/activities/types';
 import { changeActivityStatus } from '../actions';
 import { shouldSuggestConclusion } from './plan-draft';
-import { BUTTON_CLASS, ERROR_CLASS, FAILURE } from './review-shared';
+import { BUTTON_CLASS, ERROR_CLASS, FAILURE, OUTLINE_BUTTON_CLASS } from './review-shared';
 
-// LAYOUT PROVISÓRIO e COPY PROVISÓRIA — confirmar com o dono (P16).
 const ALL_DONE_MESSAGE = 'Todas as etapas foram concluídas. Quer concluir a atividade?';
 
 interface StatusAction {
@@ -24,7 +24,7 @@ const STATUS_ACTIONS: Record<ActivityStatus, readonly StatusAction[]> = {
   concluido: [RESUME],
 };
 
-export function StatusSection({ activity }: { activity: ActivityWithSteps }) {
+export function StatusSection({ activity }: { activity: ActivityWithSteps }): JSX.Element {
   const [asking, setAsking] = useState<StatusAction | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isChanging, startChanging] = useTransition();
@@ -52,9 +52,9 @@ export function StatusSection({ activity }: { activity: ActivityWithSteps }) {
   }
 
   return (
-    <section className="mt-10 flex flex-col gap-3">
-      <h2 className="text-lg font-bold">Situação</h2>
-      <p role="status" className="text-muted-foreground">
+    <section className="mt-8 flex flex-col gap-2.5">
+      <h2 className="text-lg leading-[1.2] font-bold">Situação</h2>
+      <p role="status" className="text-[15px] text-muted-foreground">
         Atividade {ACTIVITY_STATUS_LABELS[activity.status].toLowerCase()}.
       </p>
       {shouldSuggestConclusion(activity) && <p>{ALL_DONE_MESSAGE}</p>}
@@ -69,7 +69,7 @@ export function StatusSection({ activity }: { activity: ActivityWithSteps }) {
             disabled={isChanging}
             focusableWhenDisabled
             onClick={() => ask(action)}
-            className={BUTTON_CLASS}
+            className={OUTLINE_BUTTON_CLASS}
           >
             {action.label}
           </Button>
@@ -102,7 +102,7 @@ export function StatusSection({ activity }: { activity: ActivityWithSteps }) {
               disabled={isChanging}
               focusableWhenDisabled
               onClick={close}
-              className={BUTTON_CLASS}
+              className={OUTLINE_BUTTON_CLASS}
             >
               Cancelar
             </Button>

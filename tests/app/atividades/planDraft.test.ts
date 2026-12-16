@@ -3,10 +3,11 @@ import {
   editDraftStep,
   isDraftStale,
   shouldSuggestConclusion,
+  summarizeDraft,
   toDraft,
   toPlanPayload,
 } from '@/app/atividades/[id]/plan-draft';
-import type { Draft } from '@/app/atividades/[id]/plan-draft';
+import type { Draft, DraftStep } from '@/app/atividades/[id]/plan-draft';
 import { activityWithSteps, stepRecord } from '../../helpers/activityBuilders';
 
 const proposed = { approvedAt: null };
@@ -102,6 +103,71 @@ describe('estimativa digitada na revisão', () => {
     const cleared = type(check(firstReview(), 'a', false), 'a', '');
 
     expect(type(cleared, 'a', '30').steps[0].approved).toBe(false);
+  });
+});
+
+// O resumo ao lado de "Aprovar plano" tem de dizer o que o botão vai mandar de verdade: o que o schema aceita como
+// etapa aprovada (marcada e com estimativa válida), não só o que está marcado.
+describe('resumo do que "Aprovar plano" manda para o cronograma', () => {
+  /** Rascunho só com as etapas dadas; o que a sobreposição não diz é uma etapa desmarcada e sem minutos. */
+  function draftOf(...steps: Array<Partial<DraftStep>>): Draft {
+    return {
+      priority: 'media',
+      deadline: '',
+      loadedStepIds: [],
+      steps: steps.map((step, index) => ({
+        key: `step-${index}`,
+        id: null,
+        title: 'Etapa de teste',
+        minutes: '',
+        approved: false,
+        ...step,
+      })),
+    };
+  }
+
+  it('conta só as etapas marcadas e com estimativa válida, e soma os minutos delas', () => {
+    const draft = draftOf(
+      { minutes: '40', approved: true },
+      { minutes: '90', approved: true },
+      { minutes: '60', approved: false },
+      { minutes: '', approved: true },
+    );
+
+    expect(summarizeDraft(draft)).toEqual({ approved: 2, total: 4, minutes: 130 });
+  });
+
+  it.each(['', ' ', '0', '481', '4.5', 'abc'])(
+    'etapa marcada com minutos que não são estimativa (%j) não entra na conta',
+    (minutes) => {
+      expect(summarizeDraft(draftOf({ minutes, approved: true }))).toEqual({ approved: 0, total: 1, minutes: 0 });
+    },
+  );
+
+  it('etapa desmarcada não entra, mesmo com minutos válidos', () => {
+    expect(summarizeDraft(draftOf({ minutes: '45', approved: false }))).toEqual({ approved: 0, total: 1, minutes: 0 });
+  });
+
+  it('os dois limites da estimativa (1 e 480 minutos) entram, e espaços em volta do número não atrapalham', () => {
+    const draft = draftOf(
+      { minutes: '1', approved: true },
+      { minutes: '480', approved: true },
+      { minutes: ' 45 ', approved: true },
+    );
+
+    expect(summarizeDraft(draft)).toEqual({ approved: 3, total: 3, minutes: 526 });
+  });
+
+  it('rascunho sem etapas não tem nada aprovado', () => {
+    expect(summarizeDraft(draftOf())).toEqual({ approved: 0, total: 0, minutes: 0 });
+  });
+
+  it('numa proposta nova já conta as etapas pré-marcadas (A14), e não a que veio sem estimativa', () => {
+    const draft = toDraft(
+      activityWithSteps({ steps: [stepRecord({ ...proposed, id: 'a' }), stepRecord({ ...unestimated, id: 'b' })] }),
+    );
+
+    expect(summarizeDraft(draft)).toEqual({ approved: 1, total: 2, minutes: 60 });
   });
 });
 

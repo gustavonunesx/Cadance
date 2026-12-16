@@ -87,6 +87,25 @@ export function toPlanPayload({ steps, ...draft }: Draft): z.input<typeof activi
   };
 }
 
+export interface DraftSummary {
+  /** Etapas marcadas e com estimativa válida: as que "Aprovar plano" manda para o cronograma. */
+  approved: number;
+  /** Todas as etapas do rascunho. */
+  total: number;
+  /** Soma dos minutos das `approved`. */
+  minutes: number;
+}
+
+/** O que "Aprovar plano" vai mandar para o cronograma: etapas marcadas e com estimativa válida (a mesma regra de `isValidEstimate`). */
+export function summarizeDraft(draft: Draft): DraftSummary {
+  const counted = draft.steps.filter((step) => step.approved && isValidEstimate(step.minutes));
+  return {
+    approved: counted.length,
+    total: draft.steps.length,
+    minutes: counted.reduce((sum, step) => sum + Number(step.minutes), 0),
+  };
+}
+
 /** P5: com todas as etapas aprovadas concluídas, a tela sugere concluir; quem conclui é o dono. */
 export function shouldSuggestConclusion({ status, steps }: ActivityWithSteps): boolean {
   const approved = steps.filter((step) => step.approvedAt !== null);
