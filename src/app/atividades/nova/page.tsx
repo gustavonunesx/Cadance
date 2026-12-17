@@ -5,6 +5,12 @@ import { ChevronLeftIcon } from '@/components/icons';
 import { requireUser } from '@/lib/auth';
 import { NewActivityForm } from '../new-activity-form';
 
+// A Server Action que cadastra a atividade espera a IA: no pior caso 2 respostas fora do formato × 2 chamadas do SDK ×
+// 45 s (`AI_TIMEOUT_MS`) = 180 s. Declarado aqui para não depender do padrão da plataforma, que varia com o plano e o
+// Fluid Compute (na Vercel, com ele o padrão e o teto do Hobby são 300 s; sem ele o teto pode ser menor: conferir no
+// deploy). O Next exige um literal. Se `AI_TIMEOUT_MS` ou as tentativas mudarem, ajuste o número.
+export const maxDuration = 240;
+
 export default async function NewActivityPage(): Promise<JSX.Element> {
   await requireUser();
 
