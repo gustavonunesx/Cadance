@@ -5,6 +5,7 @@ import { CheckIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EXECUTION_REASONS, executionLogSchema } from '@/lib/execution/schema';
+import { newSessionKey } from '@/lib/execution/sessionKey';
 import { cn } from '@/lib/utils';
 import { registerExecution } from './actions';
 import type { RegisterResult } from './actions';
@@ -47,7 +48,7 @@ export function RecordForm({
   onAlreadyRecorded,
 }: RecordFormProps) {
   // P7: uma chave por abertura. Reenviar este formulário (toque duplo, resposta perdida) não soma de novo.
-  const [sessionKey] = useState(() => crypto.randomUUID());
+  const [sessionKey] = useState(() => newSessionKey());
   const [draft, setDraft] = useState<RecordDraft>({
     minutes: String(initialMinutes),
     completed: initialCompleted,
