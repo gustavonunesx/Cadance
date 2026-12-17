@@ -2,7 +2,8 @@
 
 > **Retome por aqui.** Estado do projeto na madrugada de 2026-12-16: tudo até as Atividades está na
 > `main`, e o design de navegação, Hoje e Atividades está pronto na branch `feat/design-navegacao`,
-> enviada ao GitHub e à espera do PR do dono. Os
+> enviada ao GitHub e à espera do PR do dono. Em 2026-12-17 a fatia **pré-deploy (código)** foi feita na branch
+> `feat/pre-deploy`, aberta sobre a `feat/design-navegacao` (ver "Onde paramos"). Os
 > handoffs [`2026-11-27-execucao-perfil-de-rotina.md`](2026-11-27-execucao-perfil-de-rotina.md) e
 > [`2026-12-10-execucao-atividades.md`](2026-12-10-execucao-atividades.md) ficam como histórico
 > (tarefas, revisões, verificações V#, decisões P1–P16); este arquivo prevalece sobre eles e sobre
@@ -17,6 +18,13 @@
   typecheck sem erros. `src/lib/scheduler/` não mudou desde o scaffold.
 - **PR da branch:** abrir em https://github.com/gustavonunesx/Cadance/pull/new/feat/design-navegacao e
   mergear com "Create a merge commit" (o `gh` não está instalado).
+- **Branch `feat/pre-deploy`** (2026-12-17, a partir da `feat/design-navegacao`; 4 commits, **enviada ao GitHub** com o
+  OK do dono). Traz V11 (`newSessionKey`), risco 16 (atomicidade do limite de links), `maxDuration` do cadastro com IA
+  e a reavaliação do `npm audit`; detalhes em "Antes do deploy público". Nela: typecheck e lint sem erros e
+  `npm run test` = 602 testes em 56 arquivos. Revisão independente: aprovada com ressalvas (4 nits, todos aplicados); o
+  teste dos 25 pedidos falha no código antigo ("expected 25 to be less than or equal to 3") e passa no novo. **PR:**
+  abrir em https://github.com/gustavonunesx/Cadance/pull/new/feat/pre-deploy só depois de o PR da
+  `feat/design-navegacao` ser mergeado (a branch carrega os 5 commits do design) e mergear com "Create a merge commit".
 - **Telas:** `/login` e `/rotina` (design aprovado pelo dono; a Rotina só ganhou a barra "Salvar" acima
   do menu no celular); `/hoje`, `/atividades`, `/atividades/nova` e `/atividades/[id]` no design
   aprovado (maquetes na seção "Design" abaixo). Menu: abas no rodapé do celular, barra no topo a
@@ -114,22 +122,41 @@ depois dele (sugestão: `null`, o que muda tipo, spec e `gaps.test.ts`) e piso/v
 
 ## Antes do deploy público
 
-- **Risco 16:** o limite de 3 links de login ativos não é atômico (25 pedidos simultâneos mandaram
-  25 e-mails) e não há teto diário.
+- **Risco 16, atomicidade: feito** (2026-12-17, `feat/pre-deploy`). `requestMagicLink` agora **reserva a vaga** (linha
+  `magic-link:reservation:<uuid>` em `verification`, validade de 60 s) **antes** de contar os links ativos e só então envia;
+  apaga a reserva no `finally`. Sem trava nem transação (o pool tem 2 conexões e a biblioteca precisa de outra durante o
+  envio: deadlock). Sob corrida recusa a mais, nunca envia a mais (25 pedidos de uma vez em PGlite: nenhum passa de 3;
+  150 rodadas de 20 pedidos escalonados: sempre 3 envios). O PGlite enfileira as consultas, então a prova com duas
+  conexões reais continua no item "Concorrência real" abaixo. O texto de "limite macio" no plano
+  `2026-11-27-perfil-de-rotina.md` (linhas ~95, 1901 e 3221) está superado por isto. **Decisão do dono, pendente:** teto
+  diário de e-mails. Um contador exige tabela nova e migration na Railway dele; hoje o teto é 3 links por janela de
+  5 min (no máximo cerca de 860 e-mails por dia contra a cota da Resend), e o dono pode também só aceitar isso.
 - **TLS** com a Railway é criptografado **sem validar o certificado** (decisão do dono de
   2026-11-27; reavaliar no deploy). **Hospedagem:** o `CLAUDE.md` diz Vercel; hospedar o Next na
   Railway resolveria o TLS e a latência. `BETTER_AUTH_URL` em `https` (cookie `Secure`).
-- **`maxDuration` ≥ 180 s** no cadastro com IA (a espera chega a uns 3 minutos: 45 s por
-  tentativa, com novas tentativas) e anotar a latência real do `ai:try`.
+- **`maxDuration`: feito** (2026-12-17, `feat/pre-deploy`): `export const maxDuration = 240` em
+  `src/app/atividades/nova/page.tsx`. Pior caso da IA = 2 respostas fora do formato × 2 chamadas do SDK × 45 s = 180 s.
+  Pela doc da Vercel, com Fluid Compute (ligado por padrão em projetos novos desde 23/04/2025) o padrão e o teto do
+  Hobby já são 300 s: a linha é uma garantia explícita, não um aumento. Sem Fluid Compute a doc lida não traz os
+  números (o teto pode ser menor: **conferir no deploy**). O valor vale no nível da **página** para as Server Actions
+  dela; o Next exige literal. Se `AI_TIMEOUT_MS` ou as tentativas mudarem, ajuste o número. Falta anotar a latência
+  real do `ai:try`.
 - **Latência** de carregar `/rotina` e de salvar, medida no deploy (do PC ao banco nos EUA não vale).
-- Concorrência real com **duas conexões num Postgres real** (`for update`, `unique`) e o gatilho
-  append-only fora do PGlite (`pg_trigger_depth()`).
-- `crypto.randomUUID()` só existe em `https`/`localhost` (V11): o registro no Hoje quebra se
-  aberto por IP da rede em http.
+- Concorrência real com **duas conexões num Postgres real** (`for update`, `unique`), o limite de links de login do
+  `requestMagicLink` com pedidos simultâneos de verdade (esperado: no máximo 3 links) e o gatilho append-only fora do
+  PGlite (`pg_trigger_depth()`). Isso grava em `verification` no banco, então só com o OK do dono (ou num banco à parte).
+- **V11: feito** (2026-12-17): `newSessionKey()` (`src/lib/execution/sessionKey.ts`) usa `crypto.randomUUID` quando
+  existe e, em http pelo IP da rede, monta o UUID v4 com `getRandomValues`; o registro no Hoje abre também no
+  celular em `npm run dev`.
 - Erros de página com o banco fora vão ao log do Next com SQL e parâmetros (ids e datas; sem
   texto). Contraste de `text-warning` sobre `bg-warning/15` e leitor de tela ainda não foram vistos.
-- `npm audit`: os críticos são o `tinypool` do Vitest (ferramenta de teste); só saem com o Vitest 5
-  (mudança grande). Reavaliar `minimatch` e `@typescript-eslint/*` com `npm audit fix --dry-run`.
+- **`npm audit` reavaliado em 2026-12-17:** nada alcança o código em produção. Críticos: `vitest` →
+  `tinypool` (só a ferramenta de teste; sai com o Vitest 5). Alto/moderado de `next@15.5.29`: só o `postcss`
+  embutido nele (cadeia de CSS do build; o app não processa CSS de terceiros); a correção é o Next 16. Moderados de
+  `drizzle-kit` → `esbuild` antigo (só o servidor de dev do esbuild) e `semver` nos plugins do ESLint (só dev;
+  `npm audit fix` resolveria, sem mudança de major, mas mexe no `package-lock.json`: deixado de fora). Nenhuma ação
+  antes do deploy; reavaliar ao subir para o Next 16 / Vitest 5. (`npm audit --omit=dev` não filtrou nada nesta
+  versão do npm: confira o `package.json` para saber o que é dev.)
 
 ## Como retomar
 
