@@ -3,7 +3,7 @@
 > Project memory for Claude Code. Keep this file short and high-signal —
 > bloated memory gets ignored. Put hard guarantees in hooks, not prose.
 
-## ⚠️ Current state (2026-12-16) — read first
+## ⚠️ Current state (2026-12-17) — read first
 - **Resume here:** `docs/superpowers/handoffs/2026-12-15-proxima-sessao.md` (state, owner
   pending items, recommended next step, pre-deploy list, environment traps). The handoffs
   `2026-11-27-execucao-perfil-de-rotina.md` and `2026-12-10-execucao-atividades.md` are
@@ -16,17 +16,21 @@
   hand and the AI proposes steps + estimate, and nothing reaches the scheduler without owner
   approval (`docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md`);
   PRD §4 and §8 are superseded; `availability.user_id` has an FK to the login `user` table.
-- **State:** "Perfil de rotina" (PR #4) and "Atividades" (PR #5) are merged into `main`: login,
-  Rotina, Hoje and Atividades, with the AI on OpenAI (`gpt-6.2-sol`), reviewed by independent
-  reviewers and checked with the real database, e-mail and AI. The design/navigation slice
-  (phone bottom tab bar and top bar from 768 px, Hoje, Atividades list, `/atividades/nova`,
-  plan review; mockups approved by the owner, canvas linked in the handoff) is implemented on
-  branch `feat/design-navegacao`, pushed and waiting for the owner's PR; the layout and copy of
-  those screens are no longer provisional. Next: the owner's manual run-through of the new
-  `README.md` script, then the pre-deploy list in the 2026-12-15 handoff. The worktree
-  `..\Cadance-atividades` and the merged feature branches are leftovers (cleanup waits for the
-  owner's OK). Implementers do not commit; the controller commits after test/lint/typecheck
-  (+ review).
+- **State:** everything is merged into `main` (`52e6916`): "Perfil de rotina" (PR #4),
+  "Atividades" (PR #5), the design/navigation slice (PR #7: phone bottom tab bar, top bar from
+  768 px, Hoje, Atividades list, `/atividades/nova`, plan review; owner-approved mockups linked
+  in the handoff; layout and copy no longer provisional) and the code half of the pre-deploy
+  list (PR #8: login-link limit made atomic, Hoje record form works over http by IP,
+  `maxDuration = 240` on `/atividades/nova`, `npm audit` reviewed: nothing reaches production).
+  AI on OpenAI (`gpt-6.2-sol`); `npm run test` = 602 tests in 56 files, lint and typecheck
+  clean. Perfil and Atividades were checked by the owner with the real database, e-mail and AI
+  (2026-12-15); PRs #7 and #8 are covered by tests and a static render, **not yet seen by the
+  owner in the real app**. Next (owner): run the `README.md` manual scripts (the design one is
+  new), decide the daily cap on login e-mails and the hosting (Vercel × Railway, TLS), then the
+  deploy-time checks in the 2026-12-15 handoff. Foco, Cronograma and Projetos have no spec (spec
+  first). The worktree `..\Cadance-atividades` and the merged feature branches are leftovers
+  (cleanup waits for the owner's OK). Implementers do not commit; the controller commits after
+  test/lint/typecheck (+ review).
 - **Environment:** run `npm`/`npx` in PowerShell (a hook rewrites Bash); the dev machine has no
   global git identity (commit with `git -c user.name=… -c user.email=…` copied from
   `git log -1 --format='%an %ae'`); `code-reviewer`/`frontend-developer` agents and
@@ -125,7 +129,7 @@ NOT self-commit. Untagged or uncertain tasks run serial (no regression). Full pr
 
 > **Built so far:** `src/lib/scheduler/`, Perfil de rotina (magic-link login + `rotina` screen)
 > and Atividades (`src/lib/{activities,planning,execution,ai}/`, `src/lib/dates.ts`, the `hoje`
-> and `atividades` screens, now in the owner-approved design on `feat/design-navegacao`),
+> and `atividades` screens, now in the owner-approved design),
 > data flow checked with the real database on 2026-12-15 (see "Current state"). Everything
 > else below is still planned.
 
