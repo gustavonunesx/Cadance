@@ -93,7 +93,10 @@ describe('página Hoje (Server Component, banco em memória)', () => {
 
     const text = textOf(html);
     expect(text).toContain('segunda-feira, 7 de dezembro');
-    expect(text).toContain('Manhã · 1h planejadas de 2h livres · folga 1h');
+    expect(text).toContain('Manhã');
+    expect(text).toContain('Planejado 1h');
+    expect(text).toContain('Livre 2h');
+    expect(text).toContain('folga 1h');
     expect(text).toContain('Lista 3');
     expect(text).toContain('Cálculo II');
     expect(text).not.toContain('Tarde');
@@ -116,7 +119,7 @@ describe('página Hoje (Server Component, banco em memória)', () => {
     expect(text).not.toContain('Noite');
   });
 
-  it('os alertas vêm antes do conteúdo do dia, com a inviabilidade primeiro', async () => {
+  it('o título vem primeiro, depois os alertas (inviabilidade primeiro) e só então o plano do dia', async () => {
     await seedFreeHours(ownerId, [{ weekday: MONDAY, period: 'manha', hours: 2 }]);
     // Prazo hoje, 5 h de trabalho e 1h36 de capacidade (2 h menos a folga de 20%): não fecha no prazo.
     const activityId = await seedActivity(testDb.db, ownerId, { title: 'Entrega do projeto', deadline: '2026-12-07' });
@@ -136,8 +139,53 @@ describe('página Hoje (Server Component, banco em memória)', () => {
     expect(alerts[0]).toContain('Entrega do projeto');
     expect(alerts[0]).toContain('não fecha no prazo');
     expect(alerts[1]).toContain('1 etapa aguarda sua aprovação');
-    // O título do dia ("Hoje") só vem depois dos alertas.
-    expect(html.indexOf('role="alert"')).toBeLessThan(html.indexOf('<h1'));
+    // O título do dia ("Hoje") vem antes dos alertas, e os alertas antes de todo o plano ("Folga do dia" e os períodos).
+    const firstAlert = html.indexOf('role="alert"');
+    expect(html.indexOf('<h1')).toBeLessThan(firstAlert);
+    expect(firstAlert).toBeLessThan(html.indexOf('Folga do dia'));
     expect(textOf(html)).toContain('Manhã');
+  });
+
+  it('só a primeira etapa do dia é a "Próxima", mesmo quando a etapa se divide entre dois períodos', async () => {
+    await seedFreeHours(ownerId, [
+      { weekday: MONDAY, period: 'manha', hours: 2 },
+      { weekday: MONDAY, period: 'tarde', hours: 2 },
+    ]);
+    const activityId = await seedActivity(testDb.db, ownerId, { title: 'Cálculo II' });
+    // 3h20 não cabem na capacidade de um período (menos de 2 h, com a folga de segurança): a mesma etapa ocupa a manhã
+    // e a tarde. Comparar pelo `stepId` marcaria "Próxima" nos dois blocos.
+    await seedStep(testDb.db, ownerId, activityId, { title: 'Lista 3', estimatedMinutes: 200 });
+
+    const html = await renderToday();
+    const text = textOf(html);
+
+    expect(text.match(/Lista 3/g)).toHaveLength(2);
+    expect(text.match(/Próxima/g)).toHaveLength(1);
+    // O contrato de marcação de cada bloco: grupo rotulado pela etapa, origem do bloco e a região que anuncia o registro.
+    expect(html.match(/aria-label="Lista 3"/g)).toHaveLength(2);
+    expect(html.match(/data-source="interno"/g)).toHaveLength(2);
+    expect(html.match(/role="status"/g)).toHaveLength(2);
+  });
+
+  it('sem rotina cadastrada, convida a abrir a Rotina e não desenha o plano do dia', async () => {
+    const text = textOf(await renderToday());
+
+    expect(text).toContain('Sua rotina está vazia');
+    expect(text).toContain('Cadastre seus horários livres na Rotina.');
+    expect(text).toContain('Abrir Rotina');
+    expect(text).not.toContain('Folga do dia');
+  });
+
+  it('com rotina e nada planejado, mostra a folga inteira e convida a ver as atividades, sem períodos vazios', async () => {
+    await seedFreeHours(ownerId, [{ weekday: MONDAY, period: 'manha', hours: 2 }]);
+
+    const text = textOf(await renderToday());
+
+    expect(text).toContain('Nada planejado para hoje');
+    expect(text).toContain('Ver atividades');
+    expect(text).toContain('Folga do dia 2h');
+    expect(text).toContain('Planejado 0 min');
+    expect(text).toContain('Livre 2h');
+    expect(text).not.toContain('Manhã'); // a seção do período, sem nenhum bloco, não aparece
   });
 });

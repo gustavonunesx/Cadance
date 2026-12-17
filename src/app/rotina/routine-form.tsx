@@ -178,7 +178,10 @@ export function RoutineForm({ initialSlots }: { initialSlots: AvailabilitySlot[]
         className={cn(
           'mx-auto w-full max-w-[480px] px-4 pt-5 min-[640px]:max-w-[760px] min-[1100px]:max-w-[1280px]',
           // Folga para o fim da grade não ficar atrás do rodapé fixo; o alerta de erro (4 linhas a 320 px) pede mais.
-          errorMessage === null ? 'pb-[200px]' : 'pb-[calc(260px+env(safe-area-inset-bottom))]',
+          // No celular soma a barra de abas do AppNav (`--tabbar-h` + área segura), que fica abaixo do rodapé.
+          errorMessage === null
+            ? 'pb-[calc(200px+var(--tabbar-h)+env(safe-area-inset-bottom))] md:pb-[200px]'
+            : 'pb-[calc(260px+var(--tabbar-h)+env(safe-area-inset-bottom))] md:pb-[calc(260px+env(safe-area-inset-bottom))]',
         )}
       >
         <h1 className="mb-1 text-[28px] font-bold text-balance">Rotina</h1>
@@ -226,9 +229,9 @@ export function RoutineForm({ initialSlots }: { initialSlots: AvailabilitySlot[]
 
       {/* Só a faixa transparente do degradê deixa tocar na grade. O bloco opaco segura o toque (inclusive o do Salvar
           desabilitado): senão ele alteraria um botão escondido atrás do rodapé, sem a pessoa ver. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0">
+      <div className="pointer-events-none fixed inset-x-0 bottom-tabbar md:bottom-0">
         <div aria-hidden="true" className="h-6 bg-[linear-gradient(to_top,var(--background),rgb(12_13_18/0))]" />
-        <div className="pointer-events-auto flex flex-col items-center gap-2 bg-background px-4 pb-[calc(14px+env(safe-area-inset-bottom))]">
+        <div className="pointer-events-auto flex flex-col items-center gap-2 bg-background px-4 pb-3.5 md:pb-[calc(14px+env(safe-area-inset-bottom))]">
           {errorMessage !== null && (
             <div
               role="alert"

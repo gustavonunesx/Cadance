@@ -3,61 +3,32 @@
 import { useRef, useState, useTransition } from 'react';
 import type { JSX } from 'react';
 import { settleAction } from '@/app/settleAction';
+import { PlusIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { MAX_STEPS, PRIORITIES } from '@/lib/activities/constants';
-import { CATEGORY_LABELS, PRIORITY_LABELS } from '@/lib/activities/labels';
+import { MAX_STEPS } from '@/lib/activities/constants';
 import { activityPlanSchema } from '@/lib/activities/schema';
 import type { ActivityWithSteps } from '@/lib/activities/types';
 import { cn } from '@/lib/utils';
 import { savePlan } from '../actions';
-import { editDraftStep, isDraftStale, toDraft, toPlanPayload } from './plan-draft';
+import { ActivityHeader } from './activity-header';
+import { ApproveBar } from './approve-bar';
+import { editDraftStep, isDraftStale, summarizeDraft, toDraft, toPlanPayload } from './plan-draft';
 import type { Draft, DraftStep } from './plan-draft';
-import { BUTTON_CLASS, ERROR_CLASS, FAILURE, LABEL_CLASS } from './review-shared';
+import { PlanFields } from './plan-fields';
+import { ProgressCard } from './progress-card';
+import { FAILURE, OUTLINE_BUTTON_CLASS } from './review-shared';
 import { StatusSection } from './status-section';
 import { StepFields } from './step-fields';
 
-// LAYOUT PROVISÓRIO e COPY PROVISÓRIA — confirmar com o dono (P16).
-const NO_PROPOSAL_MESSAGE =
-  'A IA não conseguiu propor etapas agora. Divida a atividade em etapas e estime cada uma, em minutos, para aprová-las.';
-
-const GROUP_CLASS = 'flex flex-col gap-1.5';
-/** `select` com o mesmo desenho e o mesmo foco do `Input`. */
-const FIELD_CLASS =
-  'w-full min-w-0 rounded-lg border border-input bg-card px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50';
-const SUBMIT_CLASS =
-  'h-auto min-h-14 w-full rounded-[14px] px-4 py-3 text-[17px] font-bold whitespace-normal data-[disabled]:pointer-events-none data-[disabled]:bg-card data-[disabled]:text-muted-foreground data-[disabled]:shadow-[inset_0_0_0_1px_var(--border)]';
-
-function ActivityHeader({ activity }: { activity: ActivityWithSteps }) {
-  const { title, category, clientLabel, description, aiJustification, planSavedAt, steps } = activity;
-  // Só a proposta manual (P2) avisa. Justificativa nula sozinha não é falha da IA (`parseProposal` a grava quando a IA
-  // propõe etapas e a deixa em branco), e depois de o dono salvar o plano o aviso já não tem o que dizer.
-  const isManualProposal =
-    aiJustification === null && planSavedAt === null && steps.every((step) => step.estimatedMinutes === null);
-  return (
-    <header className="mb-6">
-      <h1 className="mb-1 text-[28px] font-bold break-words">{title}</h1>
-      <p className="text-sm break-words text-muted-foreground">
-        {CATEGORY_LABELS[category]}
-        {clientLabel !== null && ` · Cliente: ${clientLabel}`}
-      </p>
-      {description !== null && <p className="mt-3 break-words whitespace-pre-line">{description}</p>}
-      {isManualProposal && (
-        <p className="mt-4 rounded-xl border border-warning/35 bg-warning/15 px-3.5 py-3 text-sm text-warning">
-          {NO_PROPOSAL_MESSAGE}
-        </p>
-      )}
-      {aiJustification !== null && (
-        <section className="mt-4 rounded-[14px] border border-border bg-card px-3.5 py-3">
-          <h2 className="mb-1 text-[15px] font-bold">Por que esta proposta</h2>
-          <p className="text-sm break-words whitespace-pre-line text-muted-foreground">{aiJustification}</p>
-        </section>
-      )}
-    </header>
-  );
-}
-
-function PlanForm({ activity }: { activity: ActivityWithSteps }) {
+/**
+ * A mesma tela para a primeira proposta e para toda mudança depois (SPEC-ATV §8).
+ *
+ * Um só `<form>` leva tudo, e a ordem do DOM é a ordem visual do celular (cabeçalho, campos, etapas, "Adicionar etapa",
+ * situação, ação fixa): é por ela que a Tab anda. No computador (`lg`) uma grade de duas colunas reposiciona os três
+ * blocos filhos: cabeçalho e campos à esquerda, as etapas à direita (ocupando as duas linhas) e "Aprovar plano" sob os
+ * campos, à esquerda.
+ */
+export function PlanReview({ activity }: { activity: ActivityWithSteps }): JSX.Element {
   const [draft, setDraft] = useState<Draft>(() => toDraft(activity));
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
@@ -115,99 +86,76 @@ function PlanForm({ activity }: { activity: ActivityWithSteps }) {
     });
   }
 
+  // O rodapé fixo do celular cresce com o aviso de erro ou de salvo; o fim da página ganha folga para a situação não
+  // ficar atrás dele.
+  const hasMessage = errorMessage !== null || savedMessage !== null;
+
   // Só ativar "Aprovar plano" salva: não há botão de envio, e um Enter (ou o "Ir" do teclado do celular) que ainda
   // envie o formulário não faz nada. Senão aprovaria tudo o que vem pré-marcado.
   // Os campos não têm `name` de propósito: um envio antes de o JavaScript carregar não leva o texto para a URL.
   return (
-    <form onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-4">
-      <h2 className="text-lg font-bold">Plano</h2>
-
-      <div className={GROUP_CLASS}>
-        <label htmlFor="plan-priority" className={LABEL_CLASS}>
-          Prioridade
-        </label>
-        <select
-          id="plan-priority"
-          value={draft.priority}
-          onChange={(event) => {
-            const priority = PRIORITIES.find((item) => item === event.target.value);
-            if (priority) edit((current) => ({ ...current, priority }));
-          }}
-          className={cn(FIELD_CLASS, 'h-12')}
-        >
-          {PRIORITIES.map((item) => (
-            <option key={item} value={item}>
-              {PRIORITY_LABELS[item]}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className={GROUP_CLASS}>
-        <label htmlFor="plan-deadline" className={LABEL_CLASS}>
-          Prazo (opcional)
-        </label>
-        <Input
-          id="plan-deadline"
-          type="date"
-          value={draft.deadline}
-          onChange={(event) => {
-            const deadline = event.target.value;
-            edit((current) => ({ ...current, deadline }));
-          }}
-          className="h-12 text-base"
+    <form
+      onSubmit={(event) => event.preventDefault()}
+      className={cn(
+        'lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8',
+        hasMessage && 'max-lg:pb-28',
+      )}
+    >
+      <div className="lg:col-start-1 lg:row-start-1 lg:min-w-0">
+        <ActivityHeader activity={activity} />
+        <ProgressCard activity={activity} />
+        <h2 className="mt-7 mb-3 text-lg leading-[1.2] font-bold lg:hidden">Plano</h2>
+        <PlanFields
+          priority={draft.priority}
+          deadline={draft.deadline}
+          onPriorityChange={(priority) => edit((current) => ({ ...current, priority }))}
+          onDeadlineChange={(deadline) => edit((current) => ({ ...current, deadline }))}
         />
       </div>
 
-      <ol className="flex flex-col gap-3">
-        {draft.steps.map((step, index) => (
-          <li key={step.key}>
-            <StepFields
-              position={index + 1}
-              step={step}
-              saved={step.id === null ? undefined : savedById.get(step.id)}
-              onChange={(changes) => changeStep(step.key, changes)}
-              onRemove={() => removeStep(step.key)}
-            />
-          </li>
-        ))}
-      </ol>
+      <div className="mt-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:min-w-0">
+        {/* Só o computador mostra "Etapas"; no celular o título é lido pelo leitor de tela e a lista segue "Plano". */}
+        <h2 className="mb-3 text-lg leading-[1.2] font-bold max-lg:sr-only">Etapas</h2>
+        <ol className="flex flex-col gap-3">
+          {draft.steps.map((step, index) => (
+            <li key={step.key}>
+              <StepFields
+                position={index + 1}
+                step={step}
+                saved={step.id === null ? undefined : savedById.get(step.id)}
+                showStatus={activity.planSavedAt !== null}
+                onChange={(changes) => changeStep(step.key, changes)}
+                onRemove={() => removeStep(step.key)}
+              />
+            </li>
+          ))}
+        </ol>
 
-      <Button
-        ref={addButtonRef}
-        type="button"
-        variant="outline"
-        disabled={draft.steps.length >= MAX_STEPS}
-        focusableWhenDisabled
-        onClick={addStep}
-        className={BUTTON_CLASS}
-      >
-        Adicionar etapa
-      </Button>
+        <Button
+          ref={addButtonRef}
+          type="button"
+          variant="outline"
+          disabled={draft.steps.length >= MAX_STEPS}
+          focusableWhenDisabled
+          onClick={addStep}
+          className={cn(OUTLINE_BUTTON_CLASS, 'mt-3 w-full gap-2 border-dashed')}
+        >
+          {/* O `Button` fixa em 16 px o svg sem classe `size-*`; a maquete usa 18 px. */}
+          <PlusIcon size={18} className="size-[18px]" />
+          Adicionar etapa
+        </Button>
 
-      {errorMessage !== null && (
-        <p role="alert" className={ERROR_CLASS}>
-          {errorMessage}
-        </p>
-      )}
+        <StatusSection activity={activity} />
+      </div>
 
-      <Button type="button" onClick={handleSave} disabled={isSaving} focusableWhenDisabled className={SUBMIT_CLASS}>
-        {isSaving ? 'Salvando…' : 'Aprovar plano'}
-      </Button>
-      <p role="status" className={savedMessage === null ? 'sr-only' : 'text-center text-sm text-success'}>
-        {savedMessage}
-      </p>
+      <ApproveBar
+        summary={summarizeDraft(draft)}
+        isSaving={isSaving}
+        errorMessage={errorMessage}
+        savedMessage={savedMessage}
+        onSave={handleSave}
+        className="lg:col-start-1 lg:row-start-2"
+      />
     </form>
-  );
-}
-
-/** A mesma tela para a primeira proposta e para toda mudança depois (SPEC-ATV §8). */
-export function PlanReview({ activity }: { activity: ActivityWithSteps }): JSX.Element {
-  return (
-    <>
-      <ActivityHeader activity={activity} />
-      <PlanForm activity={activity} />
-      <StatusSection activity={activity} />
-    </>
   );
 }
