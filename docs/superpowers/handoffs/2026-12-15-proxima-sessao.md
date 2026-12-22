@@ -1,9 +1,8 @@
 # Handoff — próxima sessão (2026-12-15)
 
-> **Retome por aqui.** Estado do projeto na madrugada de 2026-12-16: tudo até as Atividades está na
-> `main`, e o design de navegação, Hoje e Atividades está pronto na branch `feat/design-navegacao`,
-> enviada ao GitHub e à espera do PR do dono. Em 2026-12-17 a fatia **pré-deploy (código)** foi feita na branch
-> `feat/pre-deploy`, aberta sobre a `feat/design-navegacao` (ver "Onde paramos"). Os
+> **Retome por aqui.** Estado do projeto em 2026-12-17: **tudo está na `main` (`52e6916`)**: o Perfil de rotina, as
+> Atividades, o design de navegação, Hoje e Atividades (PR #7) e a fatia **pré-deploy de código** (PR #8). Restam ao
+> dono o roteiro manual, duas decisões e as conferências de deploy (ver "Pendências do dono"). Os
 > handoffs [`2026-11-27-execucao-perfil-de-rotina.md`](2026-11-27-execucao-perfil-de-rotina.md) e
 > [`2026-12-10-execucao-atividades.md`](2026-12-10-execucao-atividades.md) ficam como histórico
 > (tarefas, revisões, verificações V#, decisões P1–P16); este arquivo prevalece sobre eles e sobre
@@ -11,20 +10,16 @@
 
 ## Onde paramos
 
-- **`main` = `e6d532f`** (PR #4 do Perfil de rotina, PR #5 das Atividades e PR #6 deste handoff,
-  mergeados com "Create a merge commit"). **Branch `feat/design-navegacao`** (a partir da `main`,
-  enviada): menu, Hoje, Atividades, Nova atividade e revisão do plano no design aprovado. Nela,
-  `npm run test` = 587 testes em 55 arquivos (mais 11 de uma prévia visual, pulados), lint e
-  typecheck sem erros. `src/lib/scheduler/` não mudou desde o scaffold.
-- **PR da branch:** abrir em https://github.com/gustavonunesx/Cadance/pull/new/feat/design-navegacao e
-  mergear com "Create a merge commit" (o `gh` não está instalado).
-- **Branch `feat/pre-deploy`** (2026-12-17, a partir da `feat/design-navegacao`; 4 commits, **enviada ao GitHub** com o
-  OK do dono). Traz V11 (`newSessionKey`), risco 16 (atomicidade do limite de links), `maxDuration` do cadastro com IA
-  e a reavaliação do `npm audit`; detalhes em "Antes do deploy público". Nela: typecheck e lint sem erros e
-  `npm run test` = 602 testes em 56 arquivos. Revisão independente: aprovada com ressalvas (4 nits, todos aplicados); o
-  teste dos 25 pedidos falha no código antigo ("expected 25 to be less than or equal to 3") e passa no novo. **PR:**
-  abrir em https://github.com/gustavonunesx/Cadance/pull/new/feat/pre-deploy só depois de o PR da
-  `feat/design-navegacao` ser mergeado (a branch carrega os 5 commits do design) e mergear com "Create a merge commit".
+- **`main` = `52e6916`** (PR #4 do Perfil de rotina, PR #5 das Atividades, PR #6 deste handoff, PR #7 do design e
+  PR #8 da fatia pré-deploy, todos mergeados com "Create a merge commit"). `npm run test` = 602 testes em 56
+  arquivos, lint e typecheck sem erros. `src/lib/scheduler/` não mudou desde o scaffold.
+- **PR #7 (`feat/design-navegacao`):** menu, Hoje, Atividades, Nova atividade e revisão do plano no design aprovado,
+  5 commits. **PR #8 (`feat/pre-deploy`):** V11 (`newSessionKey`), risco 16 (atomicidade do limite de links),
+  `maxDuration` do cadastro com IA e a reavaliação do `npm audit`, 4 commits (detalhes em "Antes do deploy
+  público"). Revisão independente do #8: aprovada com ressalvas (4 nits, todos aplicados); o teste dos 25 pedidos
+  falha no código antigo ("expected 25 to be less than or equal to 3") e passa no novo. Conferido em 2026-12-17: o #7
+  foi mergeado antes do #8, a `main` ganhou 11 commits desde o `e6d532f` (5 do design, 4 da pré-deploy e os 2 merges)
+  e a árvore dela é idêntica à da ponta da `feat/pre-deploy`.
 - **Telas:** `/login` e `/rotina` (design aprovado pelo dono; a Rotina só ganhou a barra "Salvar" acima
   do menu no celular); `/hoje`, `/atividades`, `/atividades/nova` e `/atividades/[id]` no design
   aprovado (maquetes na seção "Design" abaixo). Menu: abas no rodapé do celular, barra no topo a
@@ -51,16 +46,18 @@
    e-mail inexistente, 4º pedido de link, segundo navegador, link em outro navegador, offline,
    sessão apagada ao salvar, maquete em 3 larguras, renovação do cookie no dia seguinte).
 3. **Limpeza (nada foi apagado):** a worktree `..\Cadance-atividades` (tem uma cópia do
-   `.env.local` e `node_modules`) e as branches já mergeadas `feat/perfil-de-rotina` e
-   `feat/atividades` (local e remota), mais as antigas `docs/*`, `fix/*`, `chore/*` e `scaffold/*`.
+   `.env.local` e `node_modules`) e as branches já mergeadas `feat/perfil-de-rotina`, `feat/atividades`,
+   `feat/design-navegacao` e `feat/pre-deploy` (local e remota), mais as antigas `docs/*`, `fix/*`, `chore/*` e
+   `scaffold/*`.
    Só apagar com o OK do dono: `git worktree remove ..\Cadance-atividades`, `git branch -d …`,
    `git push origin --delete …`.
-4. **Antes de qualquer deploy público**, a lista abaixo.
+4. **Antes de qualquer deploy público**, a lista abaixo. Duas decisões são suas: o teto diário de e-mails de login
+   (exige tabela nova e migration na sua Railway) e a hospedagem (Vercel × Railway, que também define o TLS).
 
 ## Design (navegação, Hoje e Atividades): implementado, falta o dono ver no app real
 
 Fatia só de apresentação, no processo **maquete → aprovação do dono → código**. As maquetes foram
-aprovadas e o código está na branch `feat/design-navegacao`; nenhuma lógica nem `src/lib/` mudou.
+aprovadas e o código entrou na `main` pelo PR #7 (branch `feat/design-navegacao`); nenhuma lógica nem `src/lib/` mudou.
 Regras do PRD respeitadas: o Hoje mostra **só hoje**, a folga do dia fica à vista, o dia nunca enche
 a 100% e o alerta de inviabilidade fica no topo do conteúdo e **sem botão de fechar**.
 
@@ -113,7 +110,8 @@ a 100% e o alerta de inviabilidade fica no topo do conteúdo e **sem botão de f
   progresso também se repetem (um `BackLink`, um `formatStepCount` e um `ProgressSummary` evitam que a lista e o
   cartão de Progresso divirjam); `NewActivityForm`, `PlanReview` e `StepFields` têm funções com mais de 50 linhas.
 
-Outras frentes, em ordem de valor: (a) fatia **pré-deploy** (lista abaixo); (b) telas Foco,
+Outras frentes, em ordem de valor: (a) o que resta da **pré-deploy** (a parte de código saiu no PR #8; faltam as
+decisões do dono e as conferências de deploy, na lista abaixo); (b) telas Foco,
 Cronograma e Projetos: começar por spec e plano à mão (`docs/superpowers/specs/` e `plans/`; as
 skills `superpowers:*` não existem nesta máquina); (c) dois PRs pequenos do scheduler, **só com
 aprovação explícita do dono**: `esticarPrazoAte` devolve o próprio prazo quando não há bloco
@@ -182,7 +180,9 @@ depois dele (sugestão: `null`, o que muda tipo, spec e `gaps.test.ts`) e piso/v
 - **Git:** sem identidade global; commite com `git -c user.name=… -c user.email=…` copiados de
   `git log -1 --format='%an %ae'`. O `gh` **não está instalado**: PRs pelo link
   `https://github.com/gustavonunesx/Cadance/pull/new/<branch>`, mergeados com "Create a merge
-  commit" (nunca squash). Commit e push só com o OK do dono (ele costuma dar).
+  commit" (nunca squash). Commit e push só com o OK do dono (ele costuma dar). Mensagem de commit com acento:
+  escreva-a num arquivo UTF-8 e use `git commit -F` (um `.ps1` sem BOM é lido como ANSI e estraga os acentos). O
+  `NativeCommandError` que a PowerShell mostra com a saída do `git` é só stderr: confira o código de saída.
 - **`.env*`:** a ferramenta de leitura não abre (regra de permissão): não ler, não colar. Para
   `.env.local.example` só edição às cegas com `sed`, mostrando só a contagem de linhas.
 - **Subagentes:** `code-reviewer` e `frontend-developer` não existem aqui: use `general-purpose`
