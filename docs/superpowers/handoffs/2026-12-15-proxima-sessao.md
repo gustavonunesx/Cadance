@@ -22,10 +22,10 @@
   teto atual** (3 links a cada 5 min; e-mail inexistente não envia nada; um teto no app só mudaria quem corta, e o que reduz abuso é
   limite por IP na hospedagem), sem tabela nem migration; (b) hospedagem: **Railway** (app e Postgres no mesmo projeto e região, pela
   rede privada: resolve o TLS sem validação, permite tirar o banco da internet pública e dispensa o `maxDuration` do cadastro com
-  IA). O `CLAUDE.md` ("deployed to Vercel") só muda na fatia de deploy, com o OK do dono.
+  IA). O `CLAUDE.md` ("deployed to Vercel") foi trocado na fatia de deploy (2026-12-22), com o OK do dono.
 - **Achado:** `.claude/rules/scheduler.md` (linhas 11 a 16) ainda descreve o parser `.md` cancelado e uma IA que "nunca divide
   tarefas"; nas Atividades a IA propõe etapas. A regra é carregada ao mexer em `src/lib/ai/`; atualizar com o OK do dono.
-- **Excluir atividade (pedido do dono em 2026-12-22), branch `feat/excluir-atividade`.** Decisões da sessão, reversíveis: exclusão
+- **Excluir atividade (pedido do dono em 2026-12-22), PR #10, mergeado (`fd94faa`).** Decisões da sessão, reversíveis: exclusão
   definitiva de qualquer atividade (ativa, pausada, concluída ou proposta ainda não aprovada), com as etapas e o tempo registrado, pela
   cascata que o banco já tinha: **sem migration** (o gatilho append-only aceita o DELETE em cascata); confirmação em dois passos na
   seção "Situação", que diz quantas etapas e quanto tempo se perdem, com o foco no "Cancelar"; ao excluir, volta para `/atividades` (`replace`: o Voltar não cai na página apagada);
@@ -37,6 +37,15 @@
   parâmetros são ids e datas, sem texto do usuário, e na Railway o log é só do dono; vale reavaliar olhando o log real, ou antes se
   o log passar a ir para um serviço de terceiros. A correção, se vier: um helper que captura o erro da leitura nas 4 páginas
   (`hoje`, `atividades`, `atividades/[id]`, `rotina`) e relança só com `describeDbError`.
+- **Deploy na Railway (branch `feat/deploy-railway`, 2026-12-22):** o dono mandou começar. Passo a passo no painel em
+  [`docs/deploy-railway.md`](../../deploy-railway.md): serviço do GitHub no mesmo projeto do Postgres, `DATABASE_URL` por referência
+  (`${{Postgres.DATABASE_URL}}`, URL privada), segredo de login novo, `BETTER_AUTH_URL` com o domínio gerado (dois deploys),
+  healthcheck `/api/auth/ok`, `RAILPACK_NODE_VERSION=26` e Serverless desligado. **Sem `railway.json`:** a Railway descontinuou a
+  configuração por arquivo (deixa de valer em 2027-01-01). Conferido numa cópia limpa do `HEAD` (Node 26.13.1, npm 11.20): `npm ci`
+  em 27 s, build em 33 s, `/login` e `/api/auth/ok` com 200 sem banco, rotas protegidas com 307. O `engines` segue `>=22.13.0`: se o
+  log de build da Railway mostrar outro Node, fixe-o ali. **Falta o dono** (conta e segredos dele): criar o serviço, colar as
+  variáveis e gerar o domínio. Depois a sessão confere de fora (redirecionamentos, cabeçalhos, TLS) e fecham-se os itens 7 a 9 e 11. O
+  `PRD_Cadence.md` ainda diz "Deploy: Vercel" (linha 112); não foi editado, e o `CLAUDE.md` o sobrepõe.
 
 ## Onde paramos
 

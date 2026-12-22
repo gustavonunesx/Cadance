@@ -11,7 +11,7 @@ Node 22.13 ou mais novo.
 5. **Migrations.** `npm install` e depois `npm run db:migrate`. A saída esperada é "Migrations aplicadas. TLS ativo (…)".
 6. **Seu usuário.** `npm run create-user -- seu@email.com "Seu nome"` (o cadastro público está desligado; este é o único jeito de criar usuário). Confira o e-mail antes: cada execução cria uma conta que pode entrar.
 7. **Rodar.** `npm run dev` e abra http://localhost:3000: ele leva ao login e o link chega por e-mail.
-8. **Deploy (depois).** As mesmas variáveis na hospedagem, com `BETTER_AUTH_URL` igual ao endereço do site, em `https`. Antes de publicar, decida os riscos 16 e 17 do plano (`docs/superpowers/plans/2026-11-27-perfil-de-rotina.md`).
+8. **Deploy.** Na Railway, no mesmo projeto do banco: passo a passo em [docs/deploy-railway.md](docs/deploy-railway.md). Os riscos 16 e 17 do plano (`docs/superpowers/plans/2026-11-27-perfil-de-rotina.md`) foram tratados; o que sobrou está no handoff.
 
 **Se o link não chegar** (a tela mostra a mesma frase mesmo quando nada saiu):
 

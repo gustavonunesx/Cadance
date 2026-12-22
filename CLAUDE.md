@@ -3,7 +3,7 @@
 > Project memory for Claude Code. Keep this file short and high-signal —
 > bloated memory gets ignored. Put hard guarantees in hooks, not prose.
 
-## ⚠️ Current state (2026-12-17) — read first
+## ⚠️ Current state (2026-12-22) — read first
 - **Resume here:** `docs/superpowers/handoffs/2026-12-15-proxima-sessao.md` (state, owner
   pending items, recommended next step, pre-deploy list, environment traps). The handoffs
   `2026-11-27-execucao-perfil-de-rotina.md` and `2026-12-10-execucao-atividades.md` are
@@ -12,25 +12,27 @@
   `docs/superpowers/plans/2026-12-07-atividades-e-planejamento-ia.md`.
 - **Owner decisions that override the text below and `PRD_Cadence.md`:** DB = Postgres on
   Railway via Drizzle, login = Better Auth (magic link), email = Resend — **not Supabase**;
+  hosting = **Railway**, app and Postgres in one project (decided 2026-12-22, steps in
+  `docs/deploy-railway.md`) — **not Vercel**, whatever the PRD stack table says;
   **no `.md` parser, no `src/lib/md/`, no "import .md" screen** — activities are registered by
   hand and the AI proposes steps + estimate, and nothing reaches the scheduler without owner
   approval (`docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md`);
   PRD §4 and §8 are superseded; `availability.user_id` has an FK to the login `user` table.
-- **State:** everything is merged into `main` (`52e6916`): "Perfil de rotina" (PR #4),
+- **State:** everything is merged into `main` (`fd94faa`): "Perfil de rotina" (PR #4),
   "Atividades" (PR #5), the design/navigation slice (PR #7: phone bottom tab bar, top bar from
   768 px, Hoje, Atividades list, `/atividades/nova`, plan review; owner-approved mockups linked
-  in the handoff; layout and copy no longer provisional) and the code half of the pre-deploy
+  in the handoff; layout and copy no longer provisional), the code half of the pre-deploy
   list (PR #8: login-link limit made atomic, Hoje record form works over http by IP,
-  `maxDuration = 240` on `/atividades/nova`, `npm audit` reviewed: nothing reaches production).
-  AI on OpenAI (`gpt-6.2-sol`); `npm run test` = 602 tests in 56 files, lint and typecheck
-  clean. Perfil and Atividades were checked by the owner with the real database, e-mail and AI
-  (2026-12-15); PRs #7 and #8 are covered by tests and a static render, **not yet seen by the
-  owner in the real app**. Next (owner): run the `README.md` manual scripts (the design one is
-  new), decide the daily cap on login e-mails and the hosting (Vercel × Railway, TLS), then the
-  deploy-time checks in the 2026-12-15 handoff. Foco, Cronograma and Projetos have no spec (spec
-  first). The worktree `..\Cadance-atividades` and the merged feature branches are leftovers
-  (cleanup waits for the owner's OK). Implementers do not commit; the controller commits after
-  test/lint/typecheck (+ review).
+  `maxDuration = 240` on `/atividades/nova`, `npm audit` reviewed: nothing reaches production)
+  and "Excluir atividade" (PR #10: hard delete of an activity with its steps and logged time,
+  no migration). AI on OpenAI (`gpt-6.2-sol`); `npm run test` = 624 tests in 58 files, lint and
+  typecheck clean. Perfil and Atividades were checked by the owner with the real database,
+  e-mail and AI (2026-12-15); PRs #7 and #8 passed the owner's quick manual run on 2026-12-22
+  (deeper testing later); PR #10 is covered by tests, **not yet seen by the owner in the real
+  app**. Decided 2026-12-22: no daily cap on login e-mails (keep 3 links per 5 min) and host on
+  Railway. Next (owner): follow `docs/deploy-railway.md`, then the deploy-time checks in the
+  2026-12-15 handoff. Foco, Cronograma and Projetos have no spec (spec first). Implementers do
+  not commit; the controller commits after test/lint/typecheck (+ review).
 - **Environment:** run `npm`/`npx` in PowerShell (a hook rewrites Bash); the dev machine has no
   global git identity (commit with `git -c user.name=… -c user.email=…` copied from
   `git log -1 --format='%an %ae'`); `code-reviewer`/`frontend-developer` agents and
@@ -48,7 +50,7 @@
 
 ## Stack
 Next.js 15 (App Router) + React + TypeScript · Tailwind CSS + shadcn/ui ·
-Postgres on Railway (Drizzle) · Better Auth · Resend · OpenAI API (`gpt-6.2-sol`) · Vitest · deployed to Vercel.
+Postgres on Railway (Drizzle) · Better Auth · Resend · OpenAI API (`gpt-6.2-sol`) · Vitest · deployed to Railway (app and Postgres in one project; steps in `docs/deploy-railway.md`).
 
 Architecture: **single Next.js app**.
 
