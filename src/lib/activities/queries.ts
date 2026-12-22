@@ -216,3 +216,13 @@ export async function setActivityStatus(
     .returning({ id: activities.id });
   return updated.length > 0;
 }
+
+/**
+ * "Excluir atividade": apaga a atividade e, em cascata pelas chaves estrangeiras, as etapas e os registros de execução
+ * delas (o gatilho append-only deixa passar o DELETE que vem da cascata). `false` quando a atividade não existe ou é de
+ * outro usuário.
+ */
+export async function deleteActivity(db: Database, userId: string, activityId: string): Promise<boolean> {
+  const deleted = await db.delete(activities).where(ownedActivity(userId, activityId)).returning({ id: activities.id });
+  return deleted.length > 0;
+}

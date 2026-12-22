@@ -1,10 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { redirect, RedirectType } from 'next/navigation';
 import { z } from 'zod';
 import { ACTIVITY_STATUSES } from '@/lib/activities/constants';
 import {
+  deleteActivity,
   insertActivityWithProposal,
   saveActivityPlan,
   setActivityStatus,
@@ -21,6 +22,7 @@ import type { ActionResult } from '../settleAction';
 // COPY PROVISÓRIA — confirmar com o dono (P16).
 const SAVE_ERROR = 'Não foi possível salvar a atividade agora. Tente de novo.';
 const UPDATE_ERROR = 'Não foi possível salvar agora. Tente de novo.';
+const DELETE_ERROR = 'Não foi possível excluir agora. Tente de novo.';
 const NOT_FOUND = 'Atividade não encontrada.';
 const STEP_NOT_CONCLUDABLE = 'Não foi possível concluir esta etapa. Recarregue a página.';
 const PLAN_ERRORS: Record<Extract<SavePlanResult, { ok: false }>['error'], string> = {
@@ -132,4 +134,28 @@ export async function changeActivityStatus(activityId: unknown, status: unknown)
 
   revalidateActivity(id.data);
   return { ok: true };
+}
+
+/** "Excluir atividade": apaga a atividade, as etapas e os registros; a confirmação é da tela. Sucesso volta à lista. */
+export async function removeActivity(activityId: unknown): Promise<ActionResult> {
+  const { userId } = await requireUser();
+
+  const id = activityIdSchema.safeParse(activityId);
+  if (!id.success) return { ok: false, message: id.error.issues[0].message };
+
+  let found: boolean;
+  try {
+    found = await deleteActivity(db, userId, id.data);
+  } catch (error) {
+    console.error('[atividades] falha ao excluir a atividade:', describeDbError(error));
+    return { ok: false, message: DELETE_ERROR };
+  }
+  if (!found) return { ok: false, message: NOT_FOUND };
+
+  // A página dela deixou de existir: só a lista e o Hoje são redesenhados. Fora do `try`: o redirect é uma exceção do
+  // Next e não pode virar erro de exclusão. `replace` (numa Server Action o padrão é `push`): o "Voltar" não leva de
+  // volta a uma página que deixou de existir.
+  revalidatePath('/atividades');
+  revalidatePath('/hoje');
+  redirect('/atividades', RedirectType.replace);
 }
