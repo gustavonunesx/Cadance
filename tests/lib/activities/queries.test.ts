@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asc, eq } from 'drizzle-orm';
+import { ACTIVITY_STATUSES } from '@/lib/activities/constants';
 import {
+  deleteActivity,
   getActivityWithSteps,
   insertActivityWithProposal,
   listActivitiesWithSteps,
@@ -8,8 +10,8 @@ import {
   setActivityStatus,
 } from '@/lib/activities/queries';
 import type { ActivityPlan, NewActivity } from '@/lib/activities/schema';
-import type { ActivityProposal, ActivityWithSteps } from '@/lib/activities/types';
-import { activities, activitySteps } from '@/lib/db/schema';
+import type { ActivityProposal, ActivityStatus, ActivityWithSteps } from '@/lib/activities/types';
+import { activities, activitySteps, executionLogs } from '@/lib/db/schema';
 import { seedActivity, seedStep } from '../../helpers/activityFixtures';
 import { createTestDb, seedUser } from '../../helpers/testDb';
 import type { TestDb } from '../../helpers/testDb';
@@ -350,6 +352,80 @@ describe('saveActivityPlan', () => {
       expect(await snapshot()).toEqual(before);
     },
   );
+});
+
+describe('deleteActivity', () => {
+  /** Uma atividade com duas etapas, uma delas com tempo e com o registro da sessão; devolve o id da atividade. */
+  async function seedWorkedActivity(userId: string, status: ActivityStatus = 'ativo'): Promise<string> {
+    const activityId = await seedActivity(testDb.db, userId, { status });
+    const workedStep = await seedStep(testDb.db, userId, activityId, { actualMinutes: 30, status: 'em_andamento' });
+    await seedStep(testDb.db, userId, activityId, { orderIndex: 1 });
+    await testDb.db
+      .insert(executionLogs)
+      .values({ stepId: workedStep, userId, sessionKey: crypto.randomUUID(), plannedMinutes: 60, actualMinutes: 30 });
+    return activityId;
+  }
+
+  /** Tudo o que o usuário tem de atividades, etapas e registros: prova o que a exclusão levou e o que deixou. */
+  async function rowsOf(userId: string) {
+    const { db } = testDb;
+    return {
+      activities: await db.select().from(activities).where(eq(activities.userId, userId)).orderBy(asc(activities.id)),
+      steps: await db
+        .select()
+        .from(activitySteps)
+        .where(eq(activitySteps.userId, userId))
+        .orderBy(asc(activitySteps.id)),
+      logs: await db
+        .select()
+        .from(executionLogs)
+        .where(eq(executionLogs.userId, userId))
+        .orderBy(asc(executionLogs.id)),
+    };
+  }
+
+  it.each(ACTIVITY_STATUSES)(
+    'apaga a atividade %s com as etapas e os registros de execução, e deixa as outras do usuário',
+    async (status) => {
+      const userId = await newUser();
+      const doomed = await seedWorkedActivity(userId, status);
+      const kept = await seedWorkedActivity(userId);
+      const before = await rowsOf(userId);
+      // Sem as etapas e os registros por baixo, a prova da cascata seria vazia.
+      expect([before.activities.length, before.steps.length, before.logs.length]).toEqual([2, 4, 2]);
+
+      // O gatilho append-only recusa o DELETE direto no registro, mas deixa passar o que vem da cascata.
+      expect(await deleteActivity(testDb.db, userId, doomed)).toBe(true);
+
+      const keptSteps = before.steps.filter((step) => step.activityId === kept);
+      expect(await rowsOf(userId)).toEqual({
+        activities: before.activities.filter((activity) => activity.id === kept),
+        steps: keptSteps,
+        logs: before.logs.filter((log) => keptSteps.some((step) => step.id === log.stepId)),
+      });
+    },
+  );
+
+  it('B não apaga a atividade de A: devolve false e nada é removido', async () => {
+    const userA = await newUser();
+    const userB = await newUser();
+    const activityA = await seedWorkedActivity(userA);
+    const before = await rowsOf(userA);
+
+    expect(await deleteActivity(testDb.db, userB, activityA)).toBe(false);
+
+    expect(await rowsOf(userA)).toEqual(before);
+  });
+
+  it('um id que não existe devolve false e nada é removido', async () => {
+    const userId = await newUser();
+    await seedWorkedActivity(userId);
+    const before = await rowsOf(userId);
+
+    expect(await deleteActivity(testDb.db, userId, crypto.randomUUID())).toBe(false);
+
+    expect(await rowsOf(userId)).toEqual(before);
+  });
 });
 
 describe('defesas do banco, mesmo sem a validação do app', () => {

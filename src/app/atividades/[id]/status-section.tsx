@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ACTIVITY_STATUS_LABELS } from '@/lib/activities/labels';
 import type { ActivityStatus, ActivityWithSteps } from '@/lib/activities/types';
 import { changeActivityStatus } from '../actions';
+import { DeleteActivity } from './delete-activity';
 import { shouldSuggestConclusion } from './plan-draft';
 import { BUTTON_CLASS, ERROR_CLASS, FAILURE, OUTLINE_BUTTON_CLASS } from './review-shared';
 
@@ -115,6 +116,8 @@ export function StatusSection({ activity }: { activity: ActivityWithSteps }): JS
           {errorMessage}
         </p>
       )}
+
+      <DeleteActivity activity={activity} />
     </section>
   );
 }

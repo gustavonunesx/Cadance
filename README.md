@@ -78,6 +78,7 @@ Com a rotina preenchida (os períodos com horas) e logado:
 - [ ] Sem a chave (apagar a linha e reiniciar o `dev`): o cadastro funciona, com uma etapa sinalizada e o aviso da IA.
 - [ ] Atividade com prazo apertado: o alerta de inviabilidade aparece no topo do Hoje, com as saídas, e não some.
 - [ ] Pausar a atividade: some do Hoje; retomar: volta.
+- [ ] Excluir (use uma atividade de teste, de preferência com tempo registrado): "Excluir atividade", na tela dela, abre a confirmação com o foco no "Cancelar" e diz quantas etapas e quanto tempo registrado serão apagados; "Cancelar" não apaga nada e devolve o foco ao botão; "Excluir" leva à lista sem a atividade, e o Hoje deixa de mostrar as etapas dela. Vale para ativa, pausada, concluída e para uma proposta ainda não aprovada.
 - [ ] Registrar uma sessão parcial pelo cronômetro e outra sem cronômetro: o tempo soma na revisão. Tocar duas vezes rápido em "Registrar": um registro só.
 - [ ] Registrar tempo igual à estimativa sem marcar "Concluí": a etapa sai do Hoje; "Concluir etapa" na tela da atividade a fecha e o alerta some.
 - [ ] Depois das 21 h, o Hoje continua mostrando a data de hoje.

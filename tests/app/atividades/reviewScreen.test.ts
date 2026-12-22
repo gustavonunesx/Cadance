@@ -3,11 +3,17 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { PlanReview } from '@/app/atividades/[id]/plan-review';
 import NotFoundPage from '@/app/not-found';
+import { ACTIVITY_STATUSES } from '@/lib/activities/constants';
 import type { ActivityWithSteps, StepRecord } from '@/lib/activities/types';
 import { activityWithSteps, stepRecord } from '../../helpers/activityBuilders';
 
 // A tela é desenhada de verdade (HTML estático); só as Server Actions são trocadas.
-vi.mock('@/app/atividades/actions', () => ({ savePlan: vi.fn(), changeActivityStatus: vi.fn(), concludeStep: vi.fn() }));
+vi.mock('@/app/atividades/actions', () => ({
+  savePlan: vi.fn(),
+  changeActivityStatus: vi.fn(),
+  concludeStep: vi.fn(),
+  removeActivity: vi.fn(),
+}));
 // O Vitest do projeto compila JSX no modo clássico (`React.createElement`) e as telas não importam `React`.
 vi.stubGlobal('React', React);
 
@@ -58,6 +64,15 @@ describe('tela de revisão do plano', () => {
     ['não aprovada', { approvedAt: null }, false],
   ])('"Concluir etapa" (%s)', (_case, overrides, offered) => {
     expect(render([stepRecord(overrides)], { planSavedAt: SAVED_AT }).includes('>Concluir etapa<')).toBe(offered);
+  });
+});
+
+describe('"Excluir atividade" na situação', () => {
+  it.each(ACTIVITY_STATUSES)('com a atividade %s, o botão está lá e a confirmação só abre no clique', (status) => {
+    const html = render([stepRecord()], { status });
+
+    expect(html).toContain('>Excluir atividade<');
+    expect(html).not.toContain('tem certeza?');
   });
 });
 

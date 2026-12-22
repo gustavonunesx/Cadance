@@ -8,6 +8,36 @@
 > (tarefas, revisões, verificações V#, decisões P1–P16); este arquivo prevalece sobre eles e sobre
 > `docs/STATUS.md` no que fazer agora.
 
+## Atualização de 2026-12-22 (sessão de análise; prevalece sobre "Pendências do dono" no que mudou)
+
+- **Feito:** o PR #9 (docs) foi mergeado (`2e89073`) e a `main` local é igual à `origin/main`. Desde o `52e6916` só `CLAUDE.md`
+  e este arquivo mudaram, então o estado testado (602 testes, lint e typecheck) continua valendo; a suíte não foi rodada de novo.
+  **Chave da IA:** já está na pasta principal; `npm run ai:try` respondeu em **7176 ms** com proposta válida (pendência 1 fechada).
+- **Limpeza (pendência 3): feita em 2026-12-22** (o dono disse "pode prosseguir" depois do roteiro rápido). Conferido antes, por SHA:
+  as 8 branches remotas e as 9 locais já estavam na `main`, e a worktree `..\Cadance-atividades` não tinha alteração (só arquivos
+  ignorados). A `chore/harness-e-spec-cadence` foi junto: o único commit dela (`3433f10`, peak v2 adiado) já está na `main`, na regra 5
+  de `.claude/rules/scheduler.md`. Sobram a `main` e a `scaffold/nextjs-supabase-scheduler`. A cópia da chave que havia na worktree
+  se foi: no passo "sem a chave" do roteiro das Atividades, comente a linha com `#` em vez de apagar.
+- **Decisões (pendência 4), tomadas pela sessão por delegação do dono, reversíveis:** (a) teto diário de e-mails de login: **aceitar o
+  teto atual** (3 links a cada 5 min; e-mail inexistente não envia nada; um teto no app só mudaria quem corta, e o que reduz abuso é
+  limite por IP na hospedagem), sem tabela nem migration; (b) hospedagem: **Railway** (app e Postgres no mesmo projeto e região, pela
+  rede privada: resolve o TLS sem validação, permite tirar o banco da internet pública e dispensa o `maxDuration` do cadastro com
+  IA). O `CLAUDE.md` ("deployed to Vercel") só muda na fatia de deploy, com o OK do dono.
+- **Achado:** `.claude/rules/scheduler.md` (linhas 11 a 16) ainda descreve o parser `.md` cancelado e uma IA que "nunca divide
+  tarefas"; nas Atividades a IA propõe etapas. A regra é carregada ao mexer em `src/lib/ai/`; atualizar com o OK do dono.
+- **Excluir atividade (pedido do dono em 2026-12-22), branch `feat/excluir-atividade`.** Decisões da sessão, reversíveis: exclusão
+  definitiva de qualquer atividade (ativa, pausada, concluída ou proposta ainda não aprovada), com as etapas e o tempo registrado, pela
+  cascata que o banco já tinha: **sem migration** (o gatilho append-only aceita o DELETE em cascata); confirmação em dois passos na
+  seção "Situação", que diz quantas etapas e quanto tempo se perdem, com o foco no "Cancelar"; ao excluir, volta para `/atividades` (`replace`: o Voltar não cai na página apagada);
+  sem desfazer nem lixeira; apagar uma etapa com tempo registrado continua proibido (P14). O plano de 2026-12-07 deixara "apagar
+  atividade" fora do escopo: isto o supera. O botão não estava nas maquetes aprovadas (conferir o visual). Falta ver no app real: o
+  clique, o foco e o redirect não têm teste de DOM (não há jsdom). No deploy, conferir a cascata com o gatilho num Postgres real,
+  junto da "Concorrência real".
+- **Item 10 (erros de página com SQL e parâmetros no log): deixado para depois do deploy, por decisão da sessão (reversível).** Os
+  parâmetros são ids e datas, sem texto do usuário, e na Railway o log é só do dono; vale reavaliar olhando o log real, ou antes se
+  o log passar a ir para um serviço de terceiros. A correção, se vier: um helper que captura o erro da leitura nas 4 páginas
+  (`hoje`, `atividades`, `atividades/[id]`, `rotina`) e relança só com `describeDbError`.
+
 ## Onde paramos
 
 - **`main` = `52e6916`** (PR #4 do Perfil de rotina, PR #5 das Atividades, PR #6 deste handoff, PR #7 do design e
@@ -163,7 +193,7 @@ depois dele (sugestão: `null`, o que muda tipo, spec e `gaps.test.ts`) e piso/v
    anterior: rode os gates e revise o diff antes de seguir; subagentes não sobrevivem à sessão.
 2. `npm install` se o `package.json` mudou; depois `npm run test`, `npm run lint`,
    `npm run typecheck` (todos exit 0).
-3. Confirme com o dono o que fazer (a recomendação acima é o design). O dono **delega as decisões
+3. Confirme com o dono o que fazer (a recomendação atual está em "Atualização de 2026-12-22"). O dono **delega as decisões
    técnicas e de processo** à sessão; peça só o que é dele (chaves, `.env.local`, ações no
    navegador, `CLAUDE.md`/PRD/scheduler, migration na Railway dele) e feche cada etapa com uma
    recomendação e, no máximo, uma pergunta.
@@ -183,6 +213,9 @@ depois dele (sugestão: `null`, o que muda tipo, spec e `gaps.test.ts`) e piso/v
   commit" (nunca squash). Commit e push só com o OK do dono (ele costuma dar). Mensagem de commit com acento:
   escreva-a num arquivo UTF-8 e use `git commit -F` (um `.ps1` sem BOM é lido como ANSI e estraga os acentos). O
   `NativeCommandError` que a PowerShell mostra com a saída do `git` é só stderr: confira o código de saída.
+- **Hook `guard-main-branch`** (`.claude/hooks/guard-main-branch.mjs`): nega `git commit` e `git push` quando a branch atual é `main` ou
+  `master` e, no push, também quando o texto do comando tem a palavra `main` ou `master` em qualquer lugar (um `echo` ou uma
+  verificação já bastam: falso positivo). Faça a verificação num comando e o `git push` noutro, sem essas palavras.
 - **`.env*`:** a ferramenta de leitura não abre (regra de permissão): não ler, não colar. Para
   `.env.local.example` só edição às cegas com `sed`, mostrando só a contagem de linhas.
 - **Subagentes:** `code-reviewer` e `frontend-developer` não existem aqui: use `general-purpose`
