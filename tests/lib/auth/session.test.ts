@@ -29,6 +29,7 @@ let testDb: TestDb;
 let auth: ReturnType<typeof createAuth>;
 let ownerId: string;
 let cookie: string;
+let loginSetCookie = '';
 let linkUrl = '';
 
 function sessionSetCookie(response: Response): string | undefined {
@@ -68,7 +69,8 @@ beforeAll(async () => {
   wiring.auth = auth;
   ownerId = (await createUser(testDb.db, { email: 'dono@exemplo.com' })).id;
   await auth.api.signInMagicLink({ body: { email: 'dono@exemplo.com' }, headers: new Headers() });
-  cookie = sessionSetCookie(await auth.handler(new Request(linkUrl)))?.split(';')[0] ?? '';
+  loginSetCookie = sessionSetCookie(await auth.handler(new Request(linkUrl))) ?? '';
+  cookie = loginSetCookie.split(';')[0];
 }, 60_000);
 
 afterAll(async () => {
@@ -76,22 +78,26 @@ afterAll(async () => {
 });
 
 describe('renovação da sessão', () => {
-  // Como se dois dias tivessem passado desde o login: a renovação diária da biblioteca está vencida.
+  // Sessão com 5 dias restantes, como as abertas quando o prazo era de 7: a renovação diária da biblioteca está vencida.
   beforeEach(async () => {
     await testDb.db.update(session).set({ expiresAt: new Date(Date.now() + 5 * DAY_MS) });
     wiring.headers = new Headers({ cookie });
   });
 
-  it('abrir uma tela protegida não gasta a renovação: o navegador ainda recebe o cookie de 7 dias', async () => {
+  it('o login já entrega o cookie de 90 dias', () => {
+    expect(loginSetCookie).toContain('Max-Age=7776000');
+  });
+
+  it('abrir uma tela protegida não gasta a renovação: o navegador ainda recebe o cookie de 90 dias', async () => {
     const before = await sessionExpiry();
 
     await expect(requireUser()).resolves.toEqual({ userId: ownerId });
     const afterScreen = await sessionExpiry();
     const response = await browserRenewal({ cookie });
 
-    expect(sessionSetCookie(response) ?? '').toContain('Max-Age=604800');
+    expect(sessionSetCookie(response) ?? '').toContain('Max-Age=7776000');
     expect(afterScreen).toBe(before);
-    expect(await sessionExpiry()).toBeGreaterThan(before);
+    expect(await sessionExpiry()).toBeGreaterThan(Date.now() + 89 * DAY_MS);
   });
 
   it('a tela de login, ao mandar para dentro quem já entrou, também não gasta a renovação', async () => {
