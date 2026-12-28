@@ -19,7 +19,10 @@ export function SessionRefresh() {
       if (document.visibilityState !== 'visible') return;
       // Falha ignorada de propósito (sem rede, servidor fora do ar): a tela não depende desta resposta, a sessão atual
       // segue valendo e a próxima volta à aba tenta de novo.
-      fetch(SESSION_REFRESH_PATH).catch(() => {});
+      // A resposta é lida até o fim só para o pedido terminar: sem ler o corpo, o navegador o deixa aberto.
+      fetch(SESSION_REFRESH_PATH)
+        .then((response) => response.arrayBuffer())
+        .catch(() => {});
     };
     refresh();
     document.addEventListener('visibilitychange', refresh);
