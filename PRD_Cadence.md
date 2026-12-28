@@ -109,7 +109,7 @@ Isso resolve o problema porque:
 | Banco de dados | Postgres na Railway | Guardar rotina, projetos, tarefas, cronograma e sessões de foco; já incluso no seu plano da Railway |
 | IA — análise do `.md` e estimativa | Claude API — **Sonnet** | A parte de entender o projeto e estimar duração de tarefa exige raciocínio real, não só completar texto |
 | Motor de distribuição | **Algoritmo determinístico** (código, não IA) | Ver regra de negócio nº 1 abaixo — a IA estima, mas quem *distribui as horas nos dias* é um algoritmo, para o cronograma bater certo na conta |
-| Deploy | Vercel | Gratuito, nativo com Next.js, PWA fácil |
+| Deploy | Railway | App e Postgres no mesmo projeto, pela rede privada (decidido em 2026-12-22; era Vercel) |
 
 **Restrição importante:** o cronograma tem que **fechar na matemática** (horas
 alocadas nunca podem passar das horas disponíveis). Por isso a arquitetura

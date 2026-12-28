@@ -1,5 +1,8 @@
 # Handoff — próxima sessão (2026-12-15)
 
+> **2026-12-28: o app está publicado.** Vale o que está em "Atualização de 2026-12-28", "Como retomar" e "Ambiente e
+> armadilhas"; o resto é histórico.
+>
 > **Retome por aqui.** Estado do projeto em 2026-12-17: **tudo está na `main` (`52e6916`)**: o Perfil de rotina, as
 > Atividades, o design de navegação, Hoje e Atividades (PR #7) e a fatia **pré-deploy de código** (PR #8). Restam ao
 > dono o roteiro manual, duas decisões e as conferências de deploy (ver "Pendências do dono"). Os
@@ -46,6 +49,46 @@
   log de build da Railway mostrar outro Node, fixe-o ali. **Falta o dono** (conta e segredos dele): criar o serviço, colar as
   variáveis e gerar o domínio. Depois a sessão confere de fora (redirecionamentos, cabeçalhos, TLS) e fecham-se os itens 7 a 9 e 11. O
   `PRD_Cadence.md` ainda diz "Deploy: Vercel" (linha 112); não foi editado, e o `CLAUDE.md` o sobrepõe.
+
+## Atualização de 2026-12-28
+
+- **Deploy no ar na Railway** (commit `6085eb6`), com o domínio gerado, sem domínio próprio por enquanto. Login
+  por link conferido pelo dono no endereço publicado. O Node do build é o 22.24.0 (vem do `engines`); os testes rodam no 26.
+- **Login passa a valer 90 dias** sem abrir o app (pedido do dono; era 7, o padrão do Better Auth). Não há botão de sair:
+  para derrubar todas as sessões (aparelho perdido), trocar o `BETTER_AUTH_SECRET` na Railway, clicar em **Deploy** e tirar o
+  aparelho da conta de e-mail (quem o tiver pode pedir um link novo). `DELETE FROM session` apaga de vez as sessões antigas.
+- **A sessão que já existe passa a 90 dias** ao abrir o app depois do deploy, se ainda não tiver vencido (7 dias
+  contados da última renovação; abrir o app renova).
+- **Também nesta branch (`feat/sessao-90-dias`):** cabeçalhos de segurança em `next.config.ts` (HSTS, `nosniff`,
+  proibido abrir em iframe, `Referrer-Policy`, sem `X-Powered-By`), favicon (`src/app/icon.svg`; era o único 404) e a
+  correção do `SessionRefresh`, que não lia a resposta e deixava o pedido aberto no navegador.
+
+### Conferências em produção (2026-12-28, Playwright com o Edge, dados reais, medidas do PC do dono)
+
+Tudo criado pelo teste foi apagado, a Rotina ficou como estava e a sessão de teste foi encerrada.
+
+- **Fluxo:** Rotina (mudar, salvar, recarregar), atividade com IA, aprovar o plano, iniciar/parar/registrar no Hoje,
+  excluir (a cascata com o gatilho append-only funciona no Postgres real).
+- **Regras:** alerta de inviabilidade no Hoje, sem botão de fechar; nenhum período passou de 80%; pausar tira do
+  Hoje e retomar devolve.
+- **Bordas:** 390 e 768 px sem rolagem horizontal; salvar offline mostra erro e não grava; e-mail não cadastrado
+  recebe a mesma frase; sem sessão (ou com a sessão encerrada) vai para `/login`, inclusive ao salvar.
+- **Acessibilidade (axe, WCAG 2.1 AA):** nenhuma violação em `/login`, `/hoje`, `/atividades`, `/atividades/nova`,
+  `/rotina` e na revisão do plano. Falta o leitor de tela, com uma pessoa.
+- **Latência:** abrir `/rotina` mediana 463 ms, pior 570 ms (5 vezes); salvar mediana 327 ms, pior 834 ms (6). IA, da
+  criação à revisão: mediana 5,4 s, pior 7,0 s (5 cadastros).
+- **Concorrência:** "Aprovar plano" em duas abas salva nas duas e não duplica etapa. **10 pedidos de link ao mesmo
+  tempo: nenhum e-mail saiu** (o limite recusa a mais de propósito; a tela diz "enviamos um link" mesmo assim); o
+  pedido seguinte, sozinho, chegou. Só acontece quando os links ativos mais os pedidos simultâneos passam de 3.
+- **Não coberto:** segundo usuário, renovação do cookie no dia seguinte, aviso de etapa que passou do estimado. O
+  script ficou só na pasta temporária da sessão (não está no repositório).
+
+### Falta (dono)
+
+1. Mergear a `feat/sessao-90-dias` ("Create a merge commit"); a Railway publica sozinha. Depois,
+   `git switch main` e `git pull`.
+2. Olhar uma vez os Deploy Logs na Railway (nenhuma sessão tem acesso a eles).
+3. Telas novas (Foco, Cronograma, Projetos): começar pela spec e pela maquete.
 
 ## Onde paramos
 
@@ -159,6 +202,8 @@ depois dele (sugestão: `null`, o que muda tipo, spec e `gaps.test.ts`) e piso/v
 
 ## Antes do deploy público
 
+_Publicado: o que se conferia no deploy está em "Conferências em produção", acima. A lista abaixo é histórico._
+
 - **Risco 16, atomicidade: feito** (2026-12-17, `feat/pre-deploy`). `requestMagicLink` agora **reserva a vaga** (linha
   `magic-link:reservation:<uuid>` em `verification`, validade de 60 s) **antes** de contar os links ativos e só então envia;
   apaga a reserva no `finally`. Sem trava nem transação (o pool tem 2 conexões e a biblioteca precisa de outra durante o
@@ -202,7 +247,7 @@ depois dele (sugestão: `null`, o que muda tipo, spec e `gaps.test.ts`) e piso/v
    anterior: rode os gates e revise o diff antes de seguir; subagentes não sobrevivem à sessão.
 2. `npm install` se o `package.json` mudou; depois `npm run test`, `npm run lint`,
    `npm run typecheck` (todos exit 0).
-3. Confirme com o dono o que fazer (a recomendação atual está em "Atualização de 2026-12-22"). O dono **delega as decisões
+3. Confirme com o dono o que fazer (a recomendação atual está em "Atualização de 2026-12-28"). O dono **delega as decisões
    técnicas e de processo** à sessão; peça só o que é dele (chaves, `.env.local`, ações no
    navegador, `CLAUDE.md`/PRD/scheduler, migration na Railway dele) e feche cada etapa com uma
    recomendação e, no máximo, uma pergunta.

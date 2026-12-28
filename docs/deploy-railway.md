@@ -23,16 +23,17 @@ O app (Next.js) e o Postgres ficam no **mesmo projeto e na mesma região** da Ra
    EMAIL_FROM=<do .env.local>
    OPENAI_API_KEY=<do .env.local>
    NEXT_TELEMETRY_DISABLED=1
-   RAILPACK_NODE_VERSION=26
    ```
 
    - `Postgres` é o nome do serviço do banco: troque se for outro. A referência `${{…}}` é preenchida pela Railway com a URL **privada** (`….railway.internal`); não use `DATABASE_PUBLIC_URL`.
    - `BETTER_AUTH_URL` é provisória (o passo 4 a troca): o app só precisa de uma URL válida para subir.
-   - `RAILPACK_NODE_VERSION=26` fixa o Node na versão em que tudo é testado; o `engines` do `package.json` aceita `>=22.13.0`.
+   - **Node:** o Railpack usa o major do `engines` do `package.json` (`>=22.13.0`), então o app publicado roda no **22**
+     (conferido no log de build de 2026-12-27: 22.24.0); os testes locais rodam no 26. Fixar o 26 (pelo `engines`) só num
+     PR separado, para uma falha de build não segurar outra mudança.
 3. **Ajustes do serviço (Settings).** Região igual à do banco; **Healthcheck Path** `/api/auth/ok`; **Serverless** (App Sleeping) **desligado**, porque o primeiro acesso depois de dormir pode dar 502. Comandos de build e de start: deixe os padrões (`npm run build` e `npm run start`).
-4. **Domínio e URL.** Em **Settings → Networking → Generate Domain**, copie o endereço (`https://….up.railway.app`). Volte em Variables, troque `BETTER_AUTH_URL` por esse endereço, **sem barra no fim**, e faça **Deploy** de novo. Os links de login do e-mail apontam para essa variável.
+4. **Domínio e URL.** Em **Settings → Networking → Generate Domain**, copie o endereço (`….up.railway.app`; é gratuito, só domínio próprio custa). Volte em Variables, troque `BETTER_AUTH_URL` por `https://` + esse endereço, **sem barra no fim**, e faça **Deploy** de novo. O painel mostra o endereço **sem** o `https://`: sem o esquema, o build falha. Os links de login do e-mail apontam para essa variável.
 5. **Conferir.**
-   - No log do build: Node **26.x** e "Compiled successfully". Se aparecer outro Node, avise: a correção é fixar o `engines` do `package.json`.
+   - No log do build: Node **22.x** e "Compiled successfully" (os avisos do `jose` sobre Edge Runtime são só avisos).
    - O deploy fica saudável (healthcheck) e `https://<endereço>/login` abre.
    - Peça o link de login: o e-mail chega, o link abre **o endereço da Railway** (não `localhost`) e entra.
    - Cadastre uma atividade com a IA (anote o tempo até a revisão), aprove o plano, registre uma sessão e exclua uma atividade de teste. Salve a Rotina e recarregue.
@@ -51,13 +52,15 @@ O app (Next.js) e o Postgres ficam no **mesmo projeto e na mesma região** da Ra
 
 | Sintoma | Causa provável |
 | --- | --- |
-| O build falha com "Variáveis de ambiente inválidas" | Falta ou está errada alguma variável; o log lista quais. |
+| O build falha com "Variáveis de ambiente inválidas" | Falta ou está errada alguma variável; o log lista quais. "BETTER_AUTH_URL deve ser uma URL" quase sempre é o `https://` faltando. O deploy anterior continua no ar. |
 | O deploy não fica saudável | Veja os logs do deploy; teste `/api/auth/ok` no endereço. |
 | O link do e-mail abre `localhost` | `BETTER_AUTH_URL` ainda é a provisória. |
 | O login não conclui, ou uma ação diz que a origem é inválida | `BETTER_AUTH_URL` diferente do endereço aberto no navegador. |
 | "ECONNREFUSED" ou tempo esgotado no banco | `DATABASE_URL` aponta para um serviço que não existe: confira o nome em `${{Postgres.DATABASE_URL}}` e se app e banco estão no mesmo projeto e ambiente. |
 | 502 no primeiro acesso depois de um tempo parado | Serverless (App Sleeping) ligado: desligue. |
 
-## O que sobra do pré-deploy
+## Conferido no app publicado (2026-12-28)
 
-Latência de `/rotina` e de salvar (medir no app publicado, 5 vezes, no DevTools), cadastro com IA (5 vezes: mediana e pior caso), concorrência real com duas conexões (grava em `verification`: só com o OK do dono) e leitor de tela. A lista completa está no handoff (`docs/superpowers/handoffs/2026-12-15-proxima-sessao.md`).
+Fluxo completo, latências, IA, concorrência e acessibilidade automática: os números e o que ficou de fora estão no handoff (`docs/superpowers/handoffs/2026-12-15-proxima-sessao.md`, "Atualização de 2026-12-28"). Falta o leitor de tela (com uma pessoa) e olhar os Deploy Logs.
+
+**Sessão de login:** vale 90 dias sem abrir o app e não há botão de sair. Aparelho perdido: troque o `BETTER_AUTH_SECRET` na Railway e clique em **Deploy** (encerra todas as sessões); tire também o aparelho da sua conta de e-mail.
