@@ -3,9 +3,9 @@
 > Project memory for Claude Code. Keep this file short and high-signal —
 > bloated memory gets ignored. Put hard guarantees in hooks, not prose.
 
-## ⚠️ Current state (2026-12-22) — read first
+## ⚠️ Current state (2026-12-28) — read first
 - **Resume here:** `docs/superpowers/handoffs/2026-12-15-proxima-sessao.md` (state, owner
-  pending items, recommended next step, pre-deploy list, environment traps). The handoffs
+  pending items, recommended next step, environment traps; newest section: 2026-12-28). The handoffs
   `2026-11-27-execucao-perfil-de-rotina.md` and `2026-12-10-execucao-atividades.md` are
   history (tasks, reviews, decisions P1–P16). Plans:
   `docs/superpowers/plans/2026-11-27-perfil-de-rotina.md` and
@@ -18,26 +18,27 @@
   hand and the AI proposes steps + estimate, and nothing reaches the scheduler without owner
   approval (`docs/superpowers/specs/2026-11-17-atividades-e-planejamento-ia-design.md`);
   PRD §4 and §8 are superseded; `availability.user_id` has an FK to the login `user` table.
-- **State:** everything is merged into `main` (`fd94faa`): "Perfil de rotina" (PR #4),
-  "Atividades" (PR #5), the design/navigation slice (PR #7: phone bottom tab bar, top bar from
-  768 px, Hoje, Atividades list, `/atividades/nova`, plan review; owner-approved mockups linked
-  in the handoff; layout and copy no longer provisional), the code half of the pre-deploy
-  list (PR #8: login-link limit made atomic, Hoje record form works over http by IP,
-  `maxDuration = 240` on `/atividades/nova`, `npm audit` reviewed: nothing reaches production)
-  and "Excluir atividade" (PR #10: hard delete of an activity with its steps and logged time,
-  no migration). AI on OpenAI (`gpt-6.2-sol`); `npm run test` = 624 tests in 58 files, lint and
-  typecheck clean. Perfil and Atividades were checked by the owner with the real database,
-  e-mail and AI (2026-12-15); PRs #7 and #8 passed the owner's quick manual run on 2026-12-22
-  (deeper testing later); PR #10 is covered by tests, **not yet seen by the owner in the real
-  app**. Decided 2026-12-22: no daily cap on login e-mails (keep 3 links per 5 min) and host on
-  Railway. Next (owner): follow `docs/deploy-railway.md`, then the deploy-time checks in the
-  2026-12-15 handoff. Foco, Cronograma and Projetos have no spec (spec first). Implementers do
-  not commit; the controller commits after test/lint/typecheck (+ review).
+- **State:** **in production** on Railway (free generated domain; the address is not written in
+  this public repo — see the Railway dashboard; production builds on Node 22, local tests run
+  on Node 26). `main` has "Perfil de
+  rotina" (PR #4), "Atividades" (PR #5), design/navigation (PR #7; owner-approved mockups
+  linked in the handoff), the code half of the pre-deploy list (PR #8), "Excluir atividade"
+  (PR #10) and the deploy guide (PR #11). Branch `feat/sessao-90-dias` adds: login valid for
+  90 days (renewed while in use; there is no logout button; changing `BETTER_AUTH_SECRET` ends
+  every session), security headers in `next.config.ts`, the favicon and a `SessionRefresh` fix
+  (the response is now read, so the request ends). AI on OpenAI (`gpt-6.2-sol`);
+  `npm run test` = 626 tests in 58 files, lint and typecheck clean. On
+  2026-12-28 a Playwright run exercised production end to end (Rotina, new activity + AI,
+  approval, Hoje, delete); results and what it did not cover are in the handoff. Login e-mails:
+  no daily cap, 3 links per 5 min (decided 2026-12-22). Foco, Cronograma and Projetos have no
+  spec (spec first). Implementers do not commit; the controller commits after
+  test/lint/typecheck (+ review).
 - **Environment:** run `npm`/`npx` in PowerShell (a hook rewrites Bash); the dev machine has no
   global git identity (commit with `git -c user.name=… -c user.email=…` copied from
   `git log -1 --format='%an %ae'`); `code-reviewer`/`frontend-developer` agents and
   `superpowers:*` skills may be missing in a session — fall back to `general-purpose` and
-  follow the plan by hand.
+  follow the plan by hand. The GitHub repo is **public**: no personal data, screenshots or
+  session files in commits. `gh` and the Railway CLI are not installed.
 
 ## Behavioral guidelines
 <!-- aia-harness:behavioral — non-negotiable; do not edit, reorder, or remove during enrichment -->

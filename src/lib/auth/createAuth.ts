@@ -4,6 +4,12 @@ import { nextCookies } from 'better-auth/next-js';
 import { magicLink } from 'better-auth/plugins';
 import { describeDbError } from '@/lib/db/describeDbError';
 
+/**
+ * Prazo do login: 90 dias sem abrir o app (pedido do dono; o padrão da biblioteca é 7). Abrir o app renova o prazo
+ * (ver `SessionRefresh`). Não há botão de sair: trocar o `BETTER_AUTH_SECRET` derruba todas as sessões.
+ */
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 90;
+
 /** O `db` do Drizzle no tipo que o adaptador da biblioteca aceita. */
 type AdapterDb = Parameters<typeof drizzleAdapter>[0];
 
@@ -47,6 +53,7 @@ export function createAuth({ db, secret, baseURL, sendMagicLink }: AuthDeps) {
     database: drizzleAdapter(db, { provider: 'pg' }),
     // Ids uuid: `availability.user_id` (uuid) referencia `user.id`.
     advanced: { database: { generateId: 'uuid' } },
+    session: { expiresIn: SESSION_MAX_AGE_SECONDS },
     // O pedido de link só passa pelo Server Action (`requestMagicLink`: usuário existente + limite).
     // `disabledPaths` fecha o POST HTTP; `auth.api.signInMagicLink` continua valendo.
     disabledPaths: ['/sign-in/magic-link'],

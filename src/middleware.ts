@@ -22,5 +22,5 @@ export function middleware(request: NextRequest): NextResponse {
 
 export const config = {
   // Tudo, menos o login, as rotas da biblioteca e os arquivos estáticos.
-  matcher: ['/((?!login|api/auth|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!login|api/auth|_next/static|_next/image|favicon.ico|icon.svg).*)'],
 };

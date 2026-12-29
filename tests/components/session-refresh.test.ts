@@ -29,7 +29,7 @@ beforeEach(() => {
     addEventListener: vi.fn<(type: string, listener: Listener) => void>(),
     removeEventListener: vi.fn<(type: string, listener: Listener) => void>(),
   };
-  fetchMock = vi.fn<(input: string) => Promise<unknown>>().mockResolvedValue(undefined);
+  fetchMock = vi.fn<(input: string) => Promise<unknown>>().mockImplementation(async () => new Response('{}'));
   vi.stubGlobal('document', fakeDocument);
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -45,12 +45,23 @@ function visibilityListener(): Listener {
   return registration[1];
 }
 
-// Sem esta chamada o cookie do navegador vence no 7º dia (a leitura no servidor não renova): ver `requireUser`.
+// Sem esta chamada o cookie do navegador vence no prazo contado do login (a leitura no servidor não renova): ver
+// `requireUser`.
 describe('SessionRefresh (renova a sessão a partir do navegador)', () => {
   it('ao montar com a aba visível, chama a rota de renovação', () => {
     SessionRefresh();
 
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(SESSION_REFRESH_PATH);
+  });
+
+  it('lê a resposta até o fim: sem isso o navegador deixa o pedido aberto', async () => {
+    const response = new Response('{}');
+    fetchMock.mockResolvedValue(response);
+
+    SessionRefresh();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(response.bodyUsed).toBe(true);
   });
 
   it('ao montar com a aba oculta, não chama', () => {

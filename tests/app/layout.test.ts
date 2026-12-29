@@ -23,7 +23,7 @@ function contains(node: React.ReactNode, type: unknown): boolean {
 }
 
 describe('layout raiz', () => {
-  // Está no layout raiz para cobrir todas as telas, `/login` incluída. Sem ele o cookie de sessão vence no 7º dia.
+  // Está no layout raiz para cobrir todas as telas, `/login` incluída. Sem ele o cookie de sessão não é renovado.
   it('monta o SessionRefresh', () => {
     // Não é um mock: o Vitest compila o JSX do layout no modo clássico (`React.createElement`), que procura o
     // `React` global.

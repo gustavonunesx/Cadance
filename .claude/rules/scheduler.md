@@ -8,12 +8,10 @@ paths: ["src/lib/scheduler/**", "src/lib/ai/**", "tests/**/scheduler/**"]
 
 **The AI estimates. The algorithm distributes. Never invert it.**
 
-- `src/lib/md/` parses the project `.md` — deterministic code, no AI. Each `- [ ]`
-  checklist item becomes one task, in file order; the rest of the `.md` is only
-  context for the estimate.
-- `src/lib/ai/` only estimates those already-extracted tasks — `estimated_minutes`,
-  `difficulty`, `needs_clarification` per task. It never extracts, adds, removes or
-  splits tasks. That is its entire job.
+- `src/lib/ai/` proposes, for one activity, its steps with `estimated_minutes`
+  (nullable), `difficulty` and `confidence`, validated with Zod. It never schedules.
+- The owner reviews and approves. Only approved steps with an estimate reach the
+  scheduler. (There is no `.md` parser: cancelled by the 2026-11-17 Atividades spec.)
 - `src/lib/scheduler/` spreads those minutes across days. Deterministic code
   only — never a prompt, never a model call.
 
